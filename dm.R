@@ -294,6 +294,45 @@ resources_data <- read_excel("Data/Resurser_antal_kod.xlsx", sheet = "English") 
   mutate(across(c(code_1, code_2), str_trim)) |>
   select(resource, n, percent, n_label, code_full, code_1, code_2)
 
+# Shorter resource names for visualization
+resource_short_names <- tribble(
+  ~resource, ~resource_short,
+  "Course literature", "Course literature",
+  "Generative AI (e.g. Copilot, ChatGPT)", "Generative AI",
+  "Videos of teachers at Lund University", "LU Teacher Videos",
+  "Fellow students", "Fellow students",
+  "Own lecture notes", "Own lecture notes",
+  "Lectures", "Lectures",
+  "Material from tekniskfysik.org", "tekniskfysik.org",
+  "Old exams", "Old exams",
+  "Google, Wikipedia or similar", "Google/Wikipedia",
+  "Teacher's lecture notes from Canvas", "Teacher notes (Canvas)",
+  "Exercise sessions", "Exercise sessions",
+  "Wolfram Alpha, GeoGebra, Desmos or similar", "Math tools",
+  "Other films from the internet", "Internet videos",
+  "Seminars", "Seminars",
+  "Mozquizto", "Mozquizto",
+  "Other course material on Canvas", "Other Canvas material",
+  "Videos of teachers from other universities", "Other uni videos",
+  "Family/friends outside the course", "Family/friends",
+  "Python, R, Matlab or similar", "Programming tools",
+  "Computer exercises", "Computer exercises",
+  "Supplemental instruction", "Supplemental instruction",
+  "Other student support", "Other student support",
+  "Study groups", "Study groups",
+  "Textbooks other than course literature", "Other textbooks",
+  "Khan Academy or similar", "Khan Academy",
+  "YouTube tutorials", "YouTube tutorials",
+  "Office hours", "Office hours",
+  "Online forum or discussion board", "Online forum",
+  "Other resources", "Other resources"
+)
+
+resources_data <- resources_data |>
+  left_join(resource_short_names, by = "resource") |>
+  mutate(resource_short = coalesce(resource_short, resource)) |>
+  relocate(resource_short, .after = resource)
+
 
 ############# Save dfs
 saveRDS(df,'Data/enkat.rds')
@@ -301,6 +340,7 @@ saveRDS(dfe, 'Data/enkat_eng.rds')
 saveRDS(item_labels,'Data/item_labels.rds')
 saveRDS(course_table, 'Data/course_table.rds')
 saveRDS(resources_data, 'Data/resources_data.rds')
+saveRDS(resource_short_names, 'Data/resource_short_names.rds')
 
 rm(list=c("df","dfe","df0","df0_eng",
           "item_labels","item_labels_eng",
