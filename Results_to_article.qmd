@@ -683,7 +683,8 @@ ggsave("Figures/article/bar_att01_lect_exc_1.svg", width = 10, height = 12)
 
 ```
 
-Alt 2 is a simplified version, with total on top and then the subject/faculty-specific graphs. :
+Alt 2 is a simplified version, with total on top and then the subject/faculty-specific graphs. 
+
 ```{r}
 #| label: fig-att01_lect_exc_2
 #| message: false
@@ -719,13 +720,6 @@ plot_data |>
     )
   ) +
   facet_grid(rows=vars(group_label) , scales = "free_y") +
-  # scale_fill_manual(values = 
-  #                     c("Total"     = "#005a32",
-  #                       "Math LTH"   = "#238b45",
-  #                       "Math Sci"    = "#41ab5d",
-  #                       "MStat LTH" = "#74c476",
-  #                       "MStat Sci"  = "#bae4b3"),
-  #                   guide = "none") +
    labs(title = 'Class Attendance',
     #   subtitle = paste0('Courses at speed = 50%, ', nlbl),
        x=NULL,
@@ -737,10 +731,6 @@ plot_data |>
         aspect.ratio = 1,
         strip.text = element_text(face = "bold"),
         legend.position = "bottom"
-    #     plot.caption = element_text(size=14),
-    #     axis.text.x = element_text(size = 16),
-    #     axis.text.y = element_text(size = 16),
-    # legend.text = element_text(size = 16)
     )
 
 ggsave("Figures/article/bar_att01_lect_exc_2.emf", width = 10, height = 12)
@@ -749,6 +739,58 @@ ggsave("Figures/article/bar_att01_lect_exc_2.svg", width = 10, height = 12)
 
 
 
+```
+
+### Pattern of use of teacher-led resources
+
+```{r}
+
+att_flow_df_wide <- att_subj_fac_data |> 
+  mutate(
+    value_cat = cut(
+      value,
+      breaks = c(-Inf, 0, 2, 5, 10, 15, 20, Inf),
+      labels = c("0", "1–2", "3–5", "6–10",
+                 "11–15", "16–20", ">20"),
+      ordered_result = TRUE
+    )
+  ) |> 
+  pivot_wider(
+    id_cols = c(ID, faculty, subj_abbr),
+    names_from = name,
+    values_from = value_cat,
+    values_fill = NA
+  )
+
+value_cat_order <- c("0", "1–2", "3–5", "6–10", "11–15", "16–20", ">20")
+
+# Prepare data for Sankey with new order: L -> E -> L+E
+sankey_data <- att_flow_df_wide |>
+  select(ID, L, E, `L+E`) |>
+  # Convert to ordered factors with correct levels
+  mutate(
+    L = factor(L, levels = value_cat_order, ordered = TRUE),
+    E = factor(E, levels = value_cat_order, ordered = TRUE),
+    `L+E` = factor(`L+E`, levels = value_cat_order, ordered = TRUE)
+  ) |>
+  make_long(L, E, `L+E`) |>
+  # Ensure node and next_node are also ordered factors
+  mutate(
+    node = factor(node, levels = value_cat_order, ordered = TRUE),
+    next_node = factor(next_node, levels = value_cat_order, ordered = TRUE)
+  )
+
+
+# Create the Sankey diagram
+ggplot(sankey_data, aes(x = x, next_x = next_x, node = node, next_node = next_node, 
+                        fill = node, label = node)) +
+  geom_sankey() +
+  geom_sankey_label(size = 3, color = "white") +
+  scale_fill_viridis_d(option = "turbo", limits = value_cat_order) +
+  theme_sankey() +
+  theme(legend.position = "none") +
+  labs(title = "Attendance Flow: L → E → L+E",
+       x = "Attendance Type")
 ```
 
 
