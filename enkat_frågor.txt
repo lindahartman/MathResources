@@ -3,7 +3,10 @@ VAR00	Vilken utbildning läser du?
 VAR01	Vilken kurs läser du?
 VAR02	Totalt antal timmar matematikstudier senaste veckan
 VAR03	Andel av studietid ägnad åt schemalagd undervisning (%)
-VAR04_1–6	Antal timmar schemalagd undervisning per typ (föreläsningar, seminarier, räkneövningar, etc.)
+VAR04_1–6	Antal timmar schemalagd undervisning per typ 
+(föreläsningar, seminarier, räkneövningar, mentormöten/SI-övningar, datorövningar, annan lärarledd aktivitet)
+(lectures, seminars, exercise classes, mentor meetings/Supplemental Instruction, computer exercises, other teacher led activity)
+
 VAR05_1–24	Hur ofta används olika resurser vid självstudier? (Aldrig–Alltid)
 VAR06_1–29	Vilka fem resurser har använts mest? (ranking)
 VAR07_1–13	I vilken grad håller du med om påståenden om dina studievanor? (Inte alls–Fullständigt)
