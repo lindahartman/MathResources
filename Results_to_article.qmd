@@ -30,11 +30,13 @@ library(gt)
 
 mytheme <- theme(
   plot.title = element_text(size = 18),
-  plot.subtitle = element_text(size = 16),
-  plot.caption = element_text(size = 14),
-  axis.text.x = element_text(size = 16),
-  axis.text.y = element_text(size = 16),
-  legend.text = element_text(size = 16)
+  plot.subtitle = element_text(size = 14),
+  plot.caption = element_text(size = 12),
+  axis.text.x = element_text(size = 14),
+  axis.text.y = element_text(size = 14),
+  axis.title = element_text(size = 14),
+  legend.text = element_text(size = 14),
+  strip.text = element_text(size = 15, face = "bold")
 )
 ```
 
@@ -399,7 +401,7 @@ The question(s) that the students answered was:
 
 The question had six sub-questions, one for each activity (Lectures, Seminars, Exercise classes, Supplemental instruction, Computer exercises, Other teacher-led activity).
 
-As the meaning of *exercise classes*, *seminars* and *computer exercises* differ between courses we report the sum of them together.
+As the meaning of *exercise classes*, *seminars*,  *computer exercises* and *Other teacher-led activity* differ between courses we report the sum of them together.
 
 We did not include hours of supplemental instruction in the calculations, as that is run by older students without common planning with the course teachers, and is not considered teaching, but rather as support between students.
 
@@ -407,12 +409,9 @@ We did not include hours of supplemental instruction in the calculations, as tha
 @fig-att_lect_exc presents the number of hours for Lectures, Exercise+Seminar (that includes computer exercises and other teacher-led activities), and the sum of both (= all teacher-led activities) by subject and faculty combination.
 
 ```{r}
-#| label: fig-att_lect_exc
+#| label: data_att_lect_exc
 #| message: false
 #| warning: false
-#| fig-height: 10
-#| fig-width: 8
-#| fig-cap: "Time spent in lectures and exercises by subject"
 
 sel_data <- enkat_eng |>
   filter(!is.na(subj_fac), 
@@ -513,7 +512,61 @@ excluded_counts <- bind_rows(
   left_join(group_ns |> select(group, group_label), by = "group") |>
   # Order group_label by group factor levels
   mutate(group_label = factor(group_label, levels = unique(group_ns$group_label))) |>
-  mutate(label = if_else(n_out > 0, paste0("n_out = ", n_out), NA_character_))
+  mutate(label = if_else(n_out > 0, paste0("n(>25 h) = ", n_out), NA_character_))
+```
+
+
+First a graph of the total student group:
+
+```{r}
+#| label: fig-att_lect_exc_tot
+#| warning: false
+#| message: false
+#| fig-height: 4
+#| fig-width: 8
+#| fig-cap: "Time spent in lectures and exercises, total cohort. "
+
+# Create plot with x-scale 0-25 for all columns
+ plot_data |> filter(group=="Total") |> 
+  ggplot(aes(x = hours, y = after_stat(100 * count / tapply(count, PANEL, sum)[PANEL]))) +
+  geom_histogram(breaks = c(-0.5, 0.5, 2.5, 4.5, 6.5, 8.5, 10.5, 12.5, 14.5, 16.5, 18.5, 20.5, 22.5, 24.5),
+                 fill= "#005a32", color = 'black', linewidth = 0.3) +
+  scale_x_continuous(limits = c(-1, 26)) +
+  facet_grid( cols = vars(type)) +
+  
+  geom_text(data = excluded_counts |> filter(group=="Total"),
+            aes(x = Inf, y = Inf, label = label, fill = NULL),
+            vjust = 1.2, hjust = 1, size = 4, fontface = "italic") +
+  labs(title = 'Class attendance during the week',
+       caption = paste0('All courses at speed = 50%, ', nlbl),
+       x = "Time (hours)",
+       y = "Percentage (%)") +
+  theme_minimal(base_size = 16) +
+   mytheme + 
+  theme(panel.spacing = unit(0.5, "lines"),
+        aspect.ratio = 1,
+        strip.text = element_text(face = "bold"),
+        
+    #     plot.caption = element_text(size=14),
+    #     axis.text.x = element_text(size = 16),
+    #     axis.text.y = element_text(size = 16),
+    # legend.text = element_text(size = 16)
+    )
+
+ggsave("Figures/article/hist_lect_exc_tot.emf", width = 10, height = 12)
+ggsave("Figures/article/hist_lect_exc_tot.svg", width = 10, height = 12)
+
+```
+
+Then the same graph = with total, but also separated for subject and faculty.
+
+```{r}
+#| label: fig-att_lect_exc
+#| warning: false
+#| message: false
+#| fig-height: 10
+#| fig-width: 8
+#| fig-cap: "Time spent in lectures and exercises by subject"
 
 # Create plot with x-scale 0-25 for all columns
  plot_data |>
@@ -530,8 +583,8 @@ excluded_counts <- bind_rows(
                         "MStat Sci"  = "#bae4b3"),
                     guide = "none") +
   geom_text(data = excluded_counts,
-            aes(x = 19, y = Inf, label = label, fill = NULL),
-            vjust = 1.2, hjust = 0.9, size = 4, fontface = "italic") +
+            aes(x = Inf, y = Inf, label = label, fill = NULL),
+            vjust = 1.2, hjust = 1, size = 4, fontface = "italic") +
   labs(title = 'Attendance at Lectures and Exercises',
        subtitle = paste0('Courses at speed = 50%, ', nlbl),
        x = "Time (hours)",
@@ -553,15 +606,17 @@ ggsave("Figures/article/hist_lect_exc.svg", width = 10, height = 12)
 
 ```
 
-As an alternative consider a simplified graph showing only zero attendance vs any attendance:
-Alt1.
+As an alternative consider a simplified graph showing only zero attendance vs any attendance. I have created two alteratives. First, by faculty and Math vs Statistics:
 
 ```{r}
+#| label:  fig-att01_lect_exc_1
+#| caption: 
 att_subj_fac_data <- enkat_eng |>
   filter(!is.na(subj_fac), 
          speed==0.5,
-         !is.na(Tid_uppd_timmar_1), !is.na(Tid_uppd_timmar_2), !is.na(Tid_uppd_timmar_3),
-         !is.na(Tid_uppd_timmar_4), !is.na(Tid_uppd_timmar_5), !is.na(Tid_uppd_timmar_6),) |>
+         !is.na(Tid_uppd_timmar_1), !is.na(Tid_uppd_timmar_2), 
+         !is.na(Tid_uppd_timmar_3), !is.na(Tid_uppd_timmar_4), 
+         !is.na(Tid_uppd_timmar_5), !is.na(Tid_uppd_timmar_6),) |>
   mutate(Tid_exercise = Tid_uppd_timmar_2 + Tid_uppd_timmar_3 + 
            Tid_uppd_timmar_5 + Tid_uppd_timmar_6,
         Tid_lecture = Tid_uppd_timmar_1,
@@ -569,8 +624,9 @@ att_subj_fac_data <- enkat_eng |>
          ) |> 
   select(ID,faculty,subj_abbr,Tid_exercise,Tid_lecture,Tid_LE) |> 
   pivot_longer(cols=starts_with("Tid")) |> 
-  mutate(attend=factor(ifelse(value>0,"Yes","No"),levels=c("No","Yes")),
-         subj_abbr = factor(subj_abbr, levels=c("Math","MStat"),labels=c("Mathematics","M. Statistics")),
+  mutate(attend=factor(ifelse(value>0,"Any attendance","No attendance"),
+                       levels=c("No attendance","Any attendance")),
+         subj_abbr = factor(subj_abbr, levels=c("Math","MStat"),labels=c("Mathematics","Statistics")),
           name=factor(gsub("Tid_","",name),levels=c("lecture","exercise","LE"),
                            labels=c("L","E","L+E")))
 
@@ -598,9 +654,10 @@ att_subj_fac_data |>
   labels = seq(0, 100, by = 20)
 )+
   labs(
+    title = "Class attendance",
     x = NULL,
     y = "Percent",
-    fill = "Attendance"
+    fill =NULL
   ) + 
   geom_text(
     data = facet_n,
@@ -613,18 +670,22 @@ att_subj_fac_data |>
   theme(legend.position = "bottom") + 
 scale_fill_manual(
   values = c(
-    "Yes" = "#41AB5D",
-    "No"  = "#BDBDBD"
+    "Any attendance" = "#41AB5D",
+    "No attendance"  = "#BDBDBD"
   ),
-  breaks = c("Yes", "No")
+  breaks = c("Any attendance", "No attendance")
 )
+
+
+ggsave("Figures/article/bar_att01_lect_exc_1.emf", width = 10, height = 12)
+ggsave("Figures/article/bar_att01_lect_exc_1.svg", width = 10, height = 12)
 
 
 ```
 
-Alt 2:
+Alt 2 is a simplified version, with total on top and then the subject/faculty-specific graphs. :
 ```{r}
-#| label: fig-att01_lect_exc
+#| label: fig-att01_lect_exc_2
 #| message: false
 #| warning: false
 #| fig-height: 10
@@ -635,7 +696,7 @@ Alt 2:
 plot_data <- plot_data |> 
   mutate(attendance = factor(hours>0,
                              levels=c(FALSE,TRUE),
-                             labels = c("No","Yes"))
+                             labels = c("No attendance","Any attendance"))
          )
 
 
@@ -665,11 +726,11 @@ plot_data |>
   #                       "MStat LTH" = "#74c476",
   #                       "MStat Sci"  = "#bae4b3"),
   #                   guide = "none") +
-   labs(title = 'Attendance at Lectures and Exercises',
-       subtitle = paste0('Courses at speed = 50%, ', nlbl),
+   labs(title = 'Class Attendance',
+    #   subtitle = paste0('Courses at speed = 50%, ', nlbl),
        x=NULL,
        y = "Percentage (%)",
-       fill="Attendance") +
+       fill=NULL) +
   theme_minimal(base_size = 16) +
    mytheme + 
   theme(panel.spacing = unit(0.5, "lines"),
@@ -682,9 +743,9 @@ plot_data |>
     # legend.text = element_text(size = 16)
     )
 
+ggsave("Figures/article/bar_att01_lect_exc_2.emf", width = 10, height = 12)
+ggsave("Figures/article/bar_att01_lect_exc_2.svg", width = 10, height = 12)
 
-ggsave("Figures/article/bar_att.emf", width = 10, height = 12)
-ggsave("Figures/article/bar_att.svg", width = 10, height = 12)
 
 
 
