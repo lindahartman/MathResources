@@ -21,6 +21,7 @@ library(skimr)
 library(scales)
 library(patchwork)
 library(gt)
+library(ggsankey)
 
 
 ```
@@ -743,15 +744,18 @@ ggsave("Figures/article/bar_att01_lect_exc_2.svg", width = 10, height = 12)
 
 ### Pattern of use of teacher-led resources
 
+To show the pattern of attendance of individual students I have created flow diagrams. 
+
 ```{r}
+#| label: att_sankey_data
 
 att_flow_df_wide <- att_subj_fac_data |> 
   mutate(
     value_cat = cut(
       value,
-      breaks = c(-Inf, 0, 2, 5, 10, 15, 20, Inf),
-      labels = c("0", "1–2", "3–5", "6–10",
-                 "11–15", "16–20", ">20"),
+      breaks = c(-Inf, 0, 2, 5, 9, Inf),
+      labels = c("0 h", "1–2 h", "3–5 h", "6–9 h",
+                 "≥10 h"),
       ordered_result = TRUE
     )
   ) |> 
@@ -762,7 +766,7 @@ att_flow_df_wide <- att_subj_fac_data |>
     values_fill = NA
   )
 
-value_cat_order <- c("0", "1–2", "3–5", "6–10", "11–15", "16–20", ">20")
+value_cat_order <- c("0 h", "1–2 h", "3–5 h", "6–9 h", "≥10 h")
 
 # Prepare data for Sankey with new order: L -> E -> L+E
 sankey_data <- att_flow_df_wide |>
@@ -780,18 +784,111 @@ sankey_data <- att_flow_df_wide |>
     next_node = factor(next_node, levels = value_cat_order, ordered = TRUE)
   )
 
+# Create sankey data for L -> E only
+sankey_data_le <- att_flow_df_wide |>
+  select(ID, L, E) |>
+  mutate(
+    L = factor(L, levels = value_cat_order, ordered = TRUE),
+    E = factor(E, levels = value_cat_order, ordered = TRUE)
+  ) |>
+  make_long(L, E) |>
+  mutate(
+    node = factor(node, levels = value_cat_order, ordered = TRUE),
+    next_node = factor(next_node, levels = value_cat_order, ordered = TRUE)
+  )
+```
+
+
+First plot is for of attendance at Lectures vs Exercises (seminars, exercise sessions, computer labs and other teacher led activities) last week.
+Colors are set according to categories for hours of attendence, and the vertical size is proportional to the number of students in that category.
+
+```{r}
+#| label: fig-att_sankey2
+#| message: false
+#| warning: false
+#| fig-cap: "Distribution of attendance hours across lecture (L) and practical (E) sessions reveals engagement patterns in course participation. The vertical size of each group represents the number of students, with connecting flows showing how students are distributed across categories."
+#| fig-width: 7
+#| fig-height: 6
+
+
+# Create the Sankey diagram for L -> E only
+sankey_data_le |>
+  ggplot(aes(x = x, next_x = next_x, node = node, 
+             next_node = next_node, 
+             fill = node, label = node)) +
+  geom_sankey() +
+  geom_sankey_label(
+    size = 3, 
+    aes(color = node)
+  ) +
+  scale_fill_viridis_d(
+    option = "D",
+    direction = 1,
+    limits = value_cat_order
+  ) +
+  scale_color_manual(
+    values = c("0 h" = "white", "1–2 h" = "white", "3–5 h" = "white", 
+               "6–9 h" = "black", "≥10 h" = "black"),
+    limits = value_cat_order
+  ) +
+  theme_sankey() +
+  mytheme + 
+    theme(axis.text.y = element_blank()) + #reset to avoid the y axis labels
+  theme(legend.position = "none") +
+  labs(title = "Attendance Flow: Lectures (L) → Exercises (E)",
+       subtitle = paste0("n = ",dim(att_flow_df_wide)[1]),
+       x = "Attendance Type")
+
+ggsave("Figures/article/att_sankey_2.emf", width = 7, height = 6)
+ggsave("Figures/article/att_sankey_2.svg", width = 7, height = 6)
+```
+
+
+A second plot also displays the flow to the total (= L+E). I (Linda) think I prefer the previous plot, as that displays independent entities, and as the flow to total can be deducted by the reader.
+
+
+```{r}
+#| label: fig-att_sankey3
+#| message: false
+#| warning: false
+#| fig-cap: "Distribution of attendance hours across lecture (L), practical (E), and combined (L+E) sessions reveals engagement patterns in course participation. The vertical size of each group represents the number of students, with connecting flows showing how students are distributed across categories."
+#| fig-width: 10
+#| fig-height: 6
+
 
 # Create the Sankey diagram
-ggplot(sankey_data, aes(x = x, next_x = next_x, node = node, next_node = next_node, 
+sankey_data |>
+  ggplot(aes(x = x, next_x = next_x, node = node, 
+                        next_node = next_node, 
                         fill = node, label = node)) +
   geom_sankey() +
-  geom_sankey_label(size = 3, color = "white") +
-  scale_fill_viridis_d(option = "turbo", limits = value_cat_order) +
+  geom_sankey_label(
+    size = 3, 
+    aes(color = node)
+  ) +
+  scale_fill_viridis_d(
+    option = "D",
+    direction = 1,
+    limits = value_cat_order
+  ) +
+  scale_color_manual(
+    values = c("0 h" = "white", "1–2 h" = "white", "3–5 h" = "white", 
+               "6–9 h" = "black", "≥10 h" = "black"),
+    limits = value_cat_order
+  ) +
   theme_sankey() +
+  mytheme + 
+    theme(axis.text.y = element_blank()) + #reset to avoid the y axis labels
   theme(legend.position = "none") +
-  labs(title = "Attendance Flow: L → E → L+E",
+  theme(legend.position = "none") +
+  labs(title = "Attendance Flow: Lectures (L) → Exercises (E) → Total (L+E)",
+       subtitle = paste0("n = ",dim(att_flow_df_wide)[1]),
        x = "Attendance Type")
+
+ggsave("Figures/article/att_sankey_3.emf", width = 10, height = 6)
+ggsave("Figures/article/att_sankey_3.svg", width = 10, height = 6)
 ```
+
 
 
 ## Use of self study resources
