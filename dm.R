@@ -282,7 +282,8 @@ resources_data <- read_excel("Data/Resurser_antal_kod.xlsx", sheet = "English") 
   ) |>
   mutate(
     n = as.integer(n),
-    percent = as.double(str_remove(percent, "%")) / 100
+    percent = as.double(str_remove(percent, "%")) / 100,
+    n_label = paste0("n = ", n_label)
   ) |>
   separate_wider_delim(
     code_full,
