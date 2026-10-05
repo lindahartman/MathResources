@@ -269,6 +269,8 @@ dfe <- df |>
 
 
 ## Resources with codes --------------------------------------------------
+# English sheet is based on table in Artikelutkast/Article draft .docx on teams
+# Data/Resurser_antal_kod.xlsx 
 resources_data <- read_excel("Data/Resurser_antal_kod.xlsx", sheet = "English") |>
   rename(
     resource = Resource,
@@ -296,27 +298,55 @@ resources_data <- read_excel("Data/Resurser_antal_kod.xlsx", sheet = "English") 
   select(resource, n, percent, n_label, code_full, code_1, code_2)
 
 # Shorter resource names for visualization
+# These labels match the Resurs_Likert_1-24 items
+item_short <- c(
+  Resurs_Likert_1  = "Course literature",
+  Resurs_Likert_2  = "Videos LU teachers",
+  Resurs_Likert_3  = "Videos other uni",
+  Resurs_Likert_4  = "Videos non-uni",
+  Resurs_Likert_5  = "Study friends",
+  Resurs_Likert_6  = "Family/friends",
+  Resurs_Likert_7  = "Lecture notes",
+  Resurs_Likert_8  = "Old exams",
+  Resurs_Likert_9  = "Discussion forum",
+  Resurs_Likert_10 = "Other Canvas material",
+  Resurs_Likert_11 = "Google/Wikipedia",
+  Resurs_Likert_12 = "Generative AI",
+  Resurs_Likert_13 = "Wolfram/GeoGebra/Desmos",
+  Resurs_Likert_14 = "Python/R/Matlab",
+  Resurs_Likert_15 = "Mozquizto",
+  Resurs_Likert_16 = "Own lecture notes",
+  Resurs_Likert_17 = "Other student's notes",
+  Resurs_Likert_18 = "tekniskfysik.org",
+  Resurs_Likert_19 = "Library",
+  Resurs_Likert_20 = "FAQ (MC)",
+  Resurs_Likert_21 = "Other online forum",
+  Resurs_Likert_22 = "Email to teacher",
+  Resurs_Likert_23 = "Other resource 1",
+  Resurs_Likert_24 = "Other resource 2"
+)
+
 resource_short_names <- tribble(
   ~resource, ~resource_short,
   "Course literature", "Course literature",
   "Generative AI (e.g. Copilot, ChatGPT)", "Generative AI",
-  "Videos of teachers at Lund University", "LU Teacher Videos",
-  "Fellow students", "Fellow students",
+  "Videos of teachers at Lund University", "Videos LU teachers",
+  "Fellow students", "Study friends",
   "Own lecture notes", "Own lecture notes",
   "Lectures", "Lectures",
   "Material from tekniskfysik.org", "tekniskfysik.org",
   "Old exams", "Old exams",
   "Google, Wikipedia or similar", "Google/Wikipedia",
-  "Teacher's lecture notes from Canvas", "Teacher notes (Canvas)",
+  "Teacher's lecture notes from Canvas", "Lecture notes",
   "Exercise sessions", "Exercise sessions",
-  "Wolfram Alpha, GeoGebra, Desmos or similar", "Math tools",
-  "Other films from the internet", "Internet videos",
+  "Wolfram Alpha, GeoGebra, Desmos or similar", "Wolfram/GeoGebra/Desmos",
+  "Other films from the internet", "Videos non-uni",
   "Seminars", "Seminars",
   "Mozquizto", "Mozquizto",
-  "Other course material on Canvas", "Canvas, other",
-  "Videos of teachers from other universities", "Other uni videos",
+  "Other course material on Canvas", "Other Canvas material",
+  "Videos of teachers from other universities", "Videos other uni",
   "Family/friends outside the course", "Family/friends",
-  "Python, R, Matlab or similar", "Programming tools",
+  "Python, R, Matlab or similar", "Python/R/Matlab",
   "Computer exercises", "Computer exercises",
   "Supplemental instruction", "Supplemental instruction",
   "Other student support", "Other student support",
@@ -325,13 +355,13 @@ resource_short_names <- tribble(
   "Khan Academy or similar", "Khan Academy",
   "YouTube tutorials", "YouTube tutorials",
   "Office hours", "Office hours",
-  "Online forum or discussion board", "Online forum",
+  "Online forum or discussion board", "Discussion forum",
   "Other resources", "Other resources",
-  "Question forum in the course's Canvas page", "Canvas forum",
+  "Question forum in the course's Canvas page", "Discussion forum",
   "Mentor meetings/SI meetings", "SI meetings",
   "Other teacher-led activity", "Other, teacher-led",
-  "The Mathematics Centre's question forum", "Local question forum",
-  "Other question forums on the internet", "Other question forums",
+  "The Mathematics Centre's question forum", "FAQ (MC)",
+  "Other question forums on the internet", "Other online forum",
   "Other student's lecture notes", "Other student's notes"
 )
 
