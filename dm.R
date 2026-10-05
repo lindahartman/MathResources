@@ -282,7 +282,7 @@ resources_data <- read_excel("Data/Resurser_antal_kod.xlsx", sheet = "English") 
   ) |>
   mutate(
     n = as.integer(n),
-    percent = as.double(str_remove(percent, "%"))
+    percent = as.double(str_remove(percent, "%")) / 100
   ) |>
   separate_wider_delim(
     code_full,
@@ -312,7 +312,7 @@ resource_short_names <- tribble(
   "Other films from the internet", "Internet videos",
   "Seminars", "Seminars",
   "Mozquizto", "Mozquizto",
-  "Other course material on Canvas", "Other Canvas material",
+  "Other course material on Canvas", "Canvas, other",
   "Videos of teachers from other universities", "Other uni videos",
   "Family/friends outside the course", "Family/friends",
   "Python, R, Matlab or similar", "Programming tools",
@@ -325,12 +325,23 @@ resource_short_names <- tribble(
   "YouTube tutorials", "YouTube tutorials",
   "Office hours", "Office hours",
   "Online forum or discussion board", "Online forum",
-  "Other resources", "Other resources"
+  "Other resources", "Other resources",
+  "Question forum in the course's Canvas page", "Canvas forum",
+  "Mentor meetings/SI meetings", "SI meetings",
+  "Other teacher-led activity", "Other, teacher-led",
+  "The Mathematics Centre's question forum", "Local question forum",
+  "Other question forums on the internet", "Other question forums",
+  "Other student's lecture notes", "Other student's notes"
 )
 
 resources_data <- resources_data |>
   left_join(resource_short_names, by = "resource") |>
   mutate(resource_short = coalesce(resource_short, resource)) |>
+  # Manually fix any remaining long names
+  mutate(resource_short = case_when(
+    str_detect(resource, "Mathematics Centre") ~ "Local question forum",
+    .default = resource_short
+  )) |>
   relocate(resource_short, .after = resource)
 
 
@@ -340,7 +351,7 @@ saveRDS(dfe, 'Data/enkat_eng.rds')
 saveRDS(item_labels,'Data/item_labels.rds')
 saveRDS(course_table, 'Data/course_table.rds')
 saveRDS(resources_data, 'Data/resources_data.rds')
-saveRDS(resource_short_names, 'Data/resource_short_names.rds')
+# saveRDS(resource_short_names, 'Data/resource_short_names.rds')
 
 rm(list=c("df","dfe","df0","df0_eng",
           "item_labels","item_labels_eng",
