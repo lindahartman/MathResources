@@ -32,7 +32,7 @@ library(ggsankey)
 mytheme <- theme(
   plot.title = element_text(size = 18),
   plot.subtitle = element_text(size = 14),
-  plot.caption = element_text(size = 12),
+  plot.caption = element_text(size = 11),
   axis.text.x = element_text(size = 14),
   axis.text.y = element_text(size = 14),
   axis.title = element_text(size = 14),
@@ -52,7 +52,7 @@ item_labels <- readRDS('Data/item_labels.rds')
 ct <- readRDS('data/course_table.rds')
 ```
 
-We had `r  dim(enkat_eng)[1]` respondents to the survey. Data was exported to SPSS and cleaned in script `dm.R`. 
+We had `r  dim(enkat_eng)[1]` respondents to the survey. Data was exported to SPSS-format and opened and cleaned in script `dm.R`. 
 One student had missing course-code, and is excluded from all analysis separated for course or subject, resulting in `r  dim(enkat_eng |> filter(!is.na(course_code)))[1]` students for these analyses.
 
 
@@ -69,7 +69,7 @@ Free text answers are not included in this report.
 
 ```
 ## Table of courses/subject and faculty
-This table gives an overview over the different courses, how they are distributed on faculty and subject, and the speed (% of full time) at which they are given.
+This table gives an overview over the different courses, how they are distributed on faculty and subject, and the speed (% of full time) at which they are given. `n_students` refers to the number of responses to the questionnaire.
 
 ```{r}
 #| label: tbl-course_table
@@ -341,6 +341,7 @@ The stated proportion of time allocated to scheduled activities is reported for 
 ```{r}
 #| label: fig-violin_all
 #| fig-cap: "Time spent in scheduled hours per week by subject"
+#| fig-width: 8
 
 seldata =  enkat_eng |> filter(!is.na(subj_fac)) 
 plot_data= bind_rows(
@@ -359,7 +360,7 @@ nlbl=paste0(" n = ", plot_data |> filter(subj_fac != "Total") |> count())
 plot_data |>
   ggplot(aes(x = subj_fac, y = Tid_schema_proc, fill = subj_fac)) +
   geom_violin() +
-  geom_text(aes(label = nlab, color = subj_fac), data = plot_data_sum, size=10) +
+  geom_text(aes(label = nlab, color = subj_fac), data = plot_data_sum, size=5) +
   scale_color_manual(values = 
                        c("Total" = "white",
                          "Math LTH"   = "black",
@@ -388,8 +389,7 @@ ggsave("Figures/article/prop_sched.svg",width=13,height=6)
 
 ```
 
-### Time allocated to study (hours) during last week on course activities
-
+### Time allocated to study (hours) on course activities, during previous week
 
 Of the `r enkat_eng |> filter(!is.na(subj_fac), speed==0.5) |>  count()` students taking a mathematics course at 50% speed, 
 `r enkat_eng |> filter(!is.na(subj_fac), speed==0.5) |> filter_out(!is.na(Tid_uppd_timmar_4), !is.na(Tid_uppd_timmar_5), !is.na(Tid_uppd_timmar_6)) |>  count()`
@@ -406,8 +406,8 @@ As the meaning of *exercise classes*, *seminars*,  *computer exercises* and *Oth
 
 We did not include hours of supplemental instruction in the calculations, as that is run by older students without common planning with the course teachers, and is not considered teaching, but rather as support between students.
 
-### Lectures, Exercises, and Combined Hours
-@fig-att_lect_exc presents the number of hours for Lectures, Exercise+Seminar (that includes computer exercises and other teacher-led activities), and the sum of both (= all teacher-led activities) by subject and faculty combination.
+### Attendance 
+@fig-att_lect_exc_tot presents the number of hours for Lecture, Exercise+Seminar (that includes computer exercises and other teacher-led activities), and the sum of both (= all teacher-led activities) for the total cohort.
 
 ```{r}
 #| label: data_att_lect_exc
@@ -436,7 +436,7 @@ group_ns <- bind_rows(
   )
 
 # Prepare data for lectures, exercises, and total
-plot_data <- bind_rows(
+plot_data_att <- bind_rows(
   # Lectures
   sel_data |>
     mutate(hours = Tid_uppd_timmar_1, type = "Lectures", group = "Total") |>
@@ -517,8 +517,6 @@ excluded_counts <- bind_rows(
 ```
 
 
-First a graph of the total student group:
-
 ```{r}
 #| label: fig-att_lect_exc_tot
 #| warning: false
@@ -528,7 +526,7 @@ First a graph of the total student group:
 #| fig-cap: "Time spent in lectures and exercises, total cohort. "
 
 # Create plot with x-scale 0-25 for all columns
- plot_data |> filter(group=="Total") |> 
+ plot_data_att |> filter(group=="Total") |> 
   ggplot(aes(x = hours, y = after_stat(100 * count / tapply(count, PANEL, sum)[PANEL]))) +
   geom_histogram(breaks = c(-0.5, 0.5, 2.5, 4.5, 6.5, 8.5, 10.5, 12.5, 14.5, 16.5, 18.5, 20.5, 22.5, 24.5),
                  fill= "#005a32", color = 'black', linewidth = 0.3) +
@@ -559,59 +557,14 @@ ggsave("Figures/article/hist_lect_exc_tot.svg", width = 10, height = 12)
 
 ```
 
-Then the same graph = with total, but also separated for subject and faculty.
+#### Pattern of use of teacher-led resources
+
+To show the pattern of attendance of individual students I have created flow diagrams. 
+
 
 ```{r}
-#| label: fig-att_lect_exc
-#| warning: false
-#| message: false
-#| fig-height: 10
-#| fig-width: 8
-#| fig-cap: "Time spent in lectures and exercises by subject"
+#| label: att_subj_fac_data
 
-# Create plot with x-scale 0-25 for all columns
- plot_data |>
-  ggplot(aes(x = hours, fill = group, y = after_stat(100 * count / tapply(count, PANEL, sum)[PANEL]))) +
-  geom_histogram(breaks = c(-0.5, 0.5, 2.5, 4.5, 6.5, 8.5, 10.5, 12.5, 14.5, 16.5, 18.5, 20.5, 22.5, 24.5),
-                 color = 'black', linewidth = 0.3) +
-  scale_x_continuous(limits = c(-1, 26)) +
-  facet_grid(group_label ~ type, scales = "free_y") +
-  scale_fill_manual(values = 
-                      c("Total"     = "#005a32",
-                        "Math LTH"   = "#238b45",
-                        "Math Sci"    = "#41ab5d",
-                        "MStat LTH" = "#74c476",
-                        "MStat Sci"  = "#bae4b3"),
-                    guide = "none") +
-  geom_text(data = excluded_counts,
-            aes(x = Inf, y = Inf, label = label, fill = NULL),
-            vjust = 1.2, hjust = 1, size = 4, fontface = "italic") +
-  labs(title = 'Attendance at Lectures and Exercises',
-       subtitle = paste0('Courses at speed = 50%, ', nlbl),
-       x = "Time (hours)",
-       y = "Percentage (%)") +
-  theme_minimal(base_size = 16) +
-   mytheme + 
-  theme(panel.spacing = unit(0.5, "lines"),
-        aspect.ratio = 1,
-        strip.text = element_text(face = "bold"),
-        
-    #     plot.caption = element_text(size=14),
-    #     axis.text.x = element_text(size = 16),
-    #     axis.text.y = element_text(size = 16),
-    # legend.text = element_text(size = 16)
-    )
-
-ggsave("Figures/article/hist_lect_exc.emf", width = 10, height = 12)
-ggsave("Figures/article/hist_lect_exc.svg", width = 10, height = 12)
-
-```
-
-As an alternative consider a simplified graph showing only zero attendance vs any attendance. I have created two alteratives. First, by faculty and Math vs Statistics:
-
-```{r}
-#| label:  fig-att01_lect_exc_1
-#| caption: 
 att_subj_fac_data <- enkat_eng |>
   filter(!is.na(subj_fac), 
          speed==0.5,
@@ -630,121 +583,9 @@ att_subj_fac_data <- enkat_eng |>
          subj_abbr = factor(subj_abbr, levels=c("Math","MStat"),labels=c("Mathematics","Statistics")),
           name=factor(gsub("Tid_","",name),levels=c("lecture","exercise","LE"),
                            labels=c("L","E","L+E")))
-
-facet_n <- att_subj_fac_data |>
-  summarise(
-    n = n_distinct(ID),
-    .by = c(faculty, subj_abbr)
-  )
-
-
-
-att_subj_fac_data |>
-  ggplot(aes(x = name, fill = attend)) +
-  geom_bar(
-    position = "fill",
-    color = "black",
-    linewidth = 0.3
-  ) +
-  facet_grid(faculty ~ subj_abbr) +
-  # scale_y_continuous(
-  #   labels = \(x) x * 100
-  # ) +
-  scale_y_continuous(
-  breaks = seq(0, 1, by = 0.2),
-  labels = seq(0, 100, by = 20)
-)+
-  labs(
-    title = "Class attendance",
-    x = NULL,
-    y = "Percent",
-    fill =NULL
-  ) + 
-  geom_text(
-    data = facet_n,
-    aes(x = 2, y = 1.07, label = paste0("n = ", n)),
-    inherit.aes = FALSE,
-    vjust = 0 ) +
-  coord_cartesian(ylim = c(0, 1.12), clip = "off") +
-  theme_minimal(base_size = 16) +
-   mytheme + 
-  theme(legend.position = "bottom") + 
-scale_fill_manual(
-  values = c(
-    "Any attendance" = "#41AB5D",
-    "No attendance"  = "#BDBDBD"
-  ),
-  breaks = c("Any attendance", "No attendance")
-)
-
-
-ggsave("Figures/article/bar_att01_lect_exc_1.emf", width = 10, height = 12)
-ggsave("Figures/article/bar_att01_lect_exc_1.svg", width = 10, height = 12)
-
-
 ```
 
-Alt 2 is a simplified version, with total on top and then the subject/faculty-specific graphs. 
 
-```{r}
-#| label: fig-att01_lect_exc_2
-#| message: false
-#| warning: false
-#| fig-height: 10
-#| fig-width: 8
-#| fig-cap: "Attendance/non-attendance lectures and exercises by subject"
-
-# Use plot_data from above
-plot_data <- plot_data |> 
-  mutate(attendance = factor(hours>0,
-                             levels=c(FALSE,TRUE),
-                             labels = c("No attendance","Any attendance"))
-         )
-
-
-plot_data |>
-  ggplot(aes(x = type, fill = attendance)) +
-  geom_bar(
-    position = "fill",
-    color = "black",
-    linewidth = 0.3
-  ) +
- # scale_y_continuous(labels = scales::label_percent()) +
-   scale_y_continuous(
-  labels = \(x) x * 100
-) +
-  scale_x_discrete(
-    labels = c(
-      "Lectures" = "L",
-      "Exercises" = "E",
-      "Lect + Exerc" = "L+E"
-    )
-  ) +
-  facet_grid(rows=vars(group_label) , scales = "free_y") +
-   labs(title = 'Class Attendance',
-    #   subtitle = paste0('Courses at speed = 50%, ', nlbl),
-       x=NULL,
-       y = "Percentage (%)",
-       fill=NULL) +
-  theme_minimal(base_size = 16) +
-   mytheme + 
-  theme(panel.spacing = unit(0.5, "lines"),
-        aspect.ratio = 1,
-        strip.text = element_text(face = "bold"),
-        legend.position = "bottom"
-    )
-
-ggsave("Figures/article/bar_att01_lect_exc_2.emf", width = 10, height = 12)
-ggsave("Figures/article/bar_att01_lect_exc_2.svg", width = 10, height = 12)
-
-
-
-
-```
-
-### Pattern of use of teacher-led resources
-
-To show the pattern of attendance of individual students I have created flow diagrams. 
 
 ```{r}
 #| label: att_sankey_data
@@ -891,7 +732,246 @@ ggsave("Figures/article/att_sankey_3.svg", width = 10, height = 6)
 
 
 
+#### Attendance separated by subject and faculty
+
+Null attendance is especially interesting, so as an alternative we can zoom in on zero attendance vs any attendance. Below are two different versions to visualize 
+
+```{r}
+
+#| label:  fig-att01_lect_exc_1
+#| caption: 
+facet_n <- att_subj_fac_data |>
+  summarise(
+    n = n_distinct(ID),
+    .by = c(faculty, subj_abbr)
+  )
+
+
+
+att_subj_fac_data |>
+  ggplot(aes(x = name, fill = attend)) +
+  geom_bar(
+    position = "fill",
+    color = "black",
+    linewidth = 0.3
+  ) +
+  facet_grid(faculty ~ subj_abbr) +
+  # scale_y_continuous(
+  #   labels = \(x) x * 100
+  # ) +
+  scale_y_continuous(
+  breaks = seq(0, 1, by = 0.2),
+  labels = seq(0, 100, by = 20)
+)+
+  labs(
+    title = "Class attendance",
+    x = NULL,
+    y = "Percent",
+    fill =NULL
+  ) + 
+  geom_text(
+    data = facet_n,
+    aes(x = 2, y = 1.07, label = paste0("n = ", n)),
+    inherit.aes = FALSE,
+    vjust = 0 ) +
+  coord_cartesian(ylim = c(0, 1.12), clip = "off") +
+  theme_minimal(base_size = 16) +
+   mytheme + 
+  theme(legend.position = "bottom") + 
+scale_fill_manual(
+  values = c(
+    "Any attendance" = "#41AB5D",
+    "No attendance"  = "#BDBDBD"
+  ),
+  breaks = c("Any attendance", "No attendance")
+)
+
+
+ggsave("Figures/article/bar_att01_lect_exc_1.emf", width = 10, height = 12)
+ggsave("Figures/article/bar_att01_lect_exc_1.svg", width = 10, height = 12)
+
+
+```
+
+Alt 2 is another version, with total on top and then the subject/faculty-specific graphs. 
+Unless we want a focus on the total, I think alternative 1 (@fig-att01_lect_exc_1) is better.
+
+```{r}
+#| label: fig-att01_lect_exc_2
+#| message: false
+#| warning: false
+#| fig-height: 10
+#| fig-width: 8
+#| fig-cap: "Attendance/non-attendance lectures and exercises by subject"
+
+# Use plot_data from above
+plot_data_att01 <- plot_data_att |> 
+  mutate(attendance = factor(hours>0,
+                             levels=c(FALSE,TRUE),
+                             labels = c("No attendance","Any attendance"))
+         )
+
+
+plot_data_att01 |>
+  ggplot(aes(x = type, fill = attendance)) +
+  geom_bar(
+    position = "fill",
+    color = "black",
+    linewidth = 0.3
+  ) +
+ # scale_y_continuous(labels = scales::label_percent()) +
+   scale_y_continuous(
+  labels = \(x) x * 100
+) +
+  scale_x_discrete(
+    labels = c(
+      "Lectures" = "L",
+      "Exercises" = "E",
+      "Lect + Exerc" = "L+E"
+    )
+  ) +
+  facet_grid(rows=vars(group_label) , scales = "free_y") +
+   labs(title = 'Class Attendance',
+    #   subtitle = paste0('Courses at speed = 50%, ', nlbl),
+       x=NULL,
+       y = "Percentage (%)",
+       fill=NULL) +
+  theme_minimal(base_size = 16) +
+   mytheme + 
+  theme(panel.spacing = unit(0.5, "lines"),
+        aspect.ratio = 1,
+        strip.text = element_text(face = "bold"),
+        legend.position = "bottom"
+    )
+
+ggsave("Figures/article/bar_att01_lect_exc_2.emf", width = 10, height = 12)
+ggsave("Figures/article/bar_att01_lect_exc_2.svg", width = 10, height = 12)
+
+
+
+
+```
+
+
 ## Use of self study resources
+
+### Resource use - with coding for type of resource
+
+Based on Kristina's table in Artikelutkast/Article draft .docx on teams I 
+
+```{r}
+#| label: resources_data
+resources_data <- readRDS('Data/resources_data.rds') |>
+  mutate(
+    first_letter = substr(code_1, 1, 1),
+    label_text = paste0(code_1, ", ",round(100*percent,1)," %"),
+    pattern = if_else(code_2 == "T", "stripe", "none")
+  ) |>
+  filter(first_letter != "X") |>
+  arrange(desc(percent)) 
+
+```
+
+```{r}
+#| label: fig-resources_use_simple
+#| fig-cap: "Resources used by students. The resources are ordered in frequency, and separated for type of resource. When multiple types apply, color follows the primary type, but legend tells all types. (Includes resources selected by > 1 % of students.)"
+#| fig-width: 12
+#| fig-height: 8
+
+resources_plot_simple <- resources_data |>
+  filter(percent>=0.01) |> 
+  ggplot(aes(y = fct_reorder(resource_short, percent), x = percent, fill = first_letter)) +
+  geom_col(color = "black") +
+  geom_text(aes(label = label_text), hjust = 0, vjust = 0.5, size = 3.5, nudge_x = 0.02) +
+  scale_x_continuous(labels = scales::percent, limits = c(0, 1.15), breaks = seq(0, 1, 0.2)) +
+  scale_fill_manual(
+    values = c("D" = "#E41A1C", "H" = "#377EB8", "P" = "#4DAF4A"),
+    labels = c("D" = "Digital", "H" = "Human", "P" = "Physical"),
+    guide = guide_legend(title = "Type of resource", order = 1)
+  ) +
+  labs(
+    title = "Resources used by students",
+    x = "Percentage",
+    y = NULL
+  ) +
+  theme_minimal(base_size = 14) +
+  mytheme +
+  theme(
+    axis.text.y = element_text(size = 12),
+    legend.position = c(0.85, 0.5),
+    legend.justification = c(1, 0.5),
+    legend.background = element_rect(fill = "white", color = "black", linewidth = 0.5),
+    legend.box = "vertical",
+    legend.box.background = element_rect(fill = "white", color = "black", linewidth = 0.5),
+    legend.margin = margin(5, 5, 5, 5),
+    legend.key = element_blank()
+  ) +
+  coord_cartesian(clip = "off")
+
+resources_plot_simple
+
+ggsave("Figures/article/resources_use_simple.emf", width = 10, height = 8)
+ggsave("Figures/article/resources_use_simple.svg", width = 10, height = 8)
+```
+
+
+A version also showing context. This is too busy in my opinion.
+
+```{r}
+#| label: fig-resources_use
+#| fig-cap: "Resources used by students. The resources are ordered in frequency, separated for type and context. When multiple types apply, color follows the primary type, but legend tells all types. (Includes resources selected by > 1 % of students.)"
+#| fig-width: 12
+#| fig-height: 8
+
+library(ggpattern)
+
+resources_plot <- resources_data |>
+  filter(percent>=0.01) |> 
+  ggplot(aes(y = fct_reorder(resource_short, percent), x = percent, fill = first_letter, pattern = pattern)) +
+  geom_col_pattern(color = "black", pattern_fill = "black", pattern_density = 0.1, pattern_angle = 45) +
+  geom_text(aes(label = label_text), hjust = 0, vjust = 0.5, size = 3.5, nudge_x = 0.02) +
+  scale_x_continuous(labels = scales::percent, limits = c(0, 1.15), breaks = seq(0, 1, 0.2)) +
+  scale_fill_manual(
+    values = c("D" = "#E41A1C", "H" = "#377EB8", "P" = "#4DAF4A"),
+    labels = c("D" = "Digital", "H" = "Human", "P" = "Physical"),
+    guide = guide_legend(title = "Type of resource", order = 1, override.aes = list(pattern = "none"))
+  ) +
+  scale_pattern_manual(
+    values = c("stripe" = "stripe", "none" = "none"),
+    labels = c("stripe" = "Teaching", "none" = "Self-study"),
+    guide = guide_legend(title = "Context", override.aes = list(fill = "#377EB8"), order = 2)
+  ) +
+  labs(
+    title = "Resources used by students",
+    x = "Percentage",
+    y = NULL
+  ) +
+  theme_minimal(base_size = 14) +
+  mytheme +
+  theme(
+    axis.text.y = element_text(size = 12),
+    legend.position = c(0.85, 0.5),
+    legend.justification = c(1, 0.5),
+    legend.background = element_rect(fill = "white", color = "black", linewidth = 0.5),
+    legend.box = "vertical",
+    legend.box.background = element_rect(fill = "white", color = "black", linewidth = 0.5),
+    legend.margin = margin(5, 5, 5, 5),
+    legend.key = element_blank()
+  ) +
+  coord_cartesian(clip = "off")
+
+
+resources_plot
+
+ggsave("Figures/article/resources_use.emf", width = 10, height = 8)
+ggsave("Figures/article/resources_use.svg", width = 10, height = 8)
+```
+
+### Average use of resources
+@fig-resources_mean displays the average score for each listed resource. 
+The number of students with an answer ranges from 570 to 580 for the different questions.
+
+
 
 ```{r}
 #| label: common_resources_setup
@@ -924,11 +1004,6 @@ item_short <- c(
   Resurs_Likert_24 = "Other resource 2"
 )
 ```
-
-
-### Average use of resources
-@fig-resources_mean displays the average score for each listed resource. 
-The number of students with an answer ranges from 570 to 580 for the different questions.
 
 ```{r}
 #| label: fig-resources_mean
@@ -1091,109 +1166,6 @@ ggsave("Figures/article/resources_high.emf",width=9,height=6)
 ggsave("Figures/article/resources_high.svg",width=9,height=6)
 ```
 
-### Resource use - with coding for type of resource
-
-```{r}
-#| label: fig-resources_use_simple
-#| fig-cap: "Resources used by students. The resources are ordered in frequency, and separated for type of resource. When multiple types apply, color follows the primary type, but legend tells all types."
-#| fig-width: 12
-#| fig-height: 8
-
-resources_plot_simple <- resources_data|>
-  ggplot(aes(y = fct_reorder(resource_short, percent), x = percent, fill = first_letter)) +
-  geom_col(color = "black") +
-  geom_text(aes(label = label_text), hjust = 0, vjust = 0.5, size = 3.5, nudge_x = 0.02) +
-  scale_x_continuous(labels = scales::percent, limits = c(0, 1.15)) +
-  scale_fill_manual(
-    values = c("D" = "#E41A1C", "H" = "#377EB8", "P" = "#4DAF4A"),
-    labels = c("D" = "Digital", "H" = "Human", "P" = "Physical"),
-    guide = guide_legend(title = "Type of resource", order = 1)
-  ) +
-  labs(
-    title = "Resources used by students",
-    x = "Percentage",
-    y = NULL
-  ) +
-  theme_minimal(base_size = 14) +
-  mytheme +
-  theme(
-    axis.text.y = element_text(size = 12),
-    legend.position = c(0.85, 0.5),
-    legend.justification = c(1, 0.5),
-    legend.background = element_rect(fill = "white", color = "black", linewidth = 0.5),
-    legend.box = "vertical",
-    legend.box.background = element_rect(fill = "white", color = "black", linewidth = 0.5),
-    legend.margin = margin(5, 5, 5, 5),
-    legend.key = element_blank()
-  ) +
-  coord_cartesian(clip = "off")
-
-resources_plot_simple
-
-ggsave("Figures/article/resources_use_simple.emf", width = 10, height = 8)
-ggsave("Figures/article/resources_use_simple.svg", width = 10, height = 8)
-```
-
-
-A version also showing context. This is too busy in my opinion.
-
-```{r}
-#| label: fig-resources_use
-#| fig-cap: "Resources used by students. The resources are ordered in frequency, separated for type and context. When multiple types apply, color follows the primary type, but legend tells all types."
-#| fig-width: 12
-#| fig-height: 8
-
-library(ggpattern)
-
-resources_data <- readRDS('Data/resources_data.rds') |>
-  mutate(
-    first_letter = substr(code_1, 1, 1),
-    label_text = paste0(code_1, " ", n_label),
-    pattern = if_else(code_2 == "S", "stripe", "none")
-  ) |>
-  filter(first_letter != "X") |>
-  arrange(desc(percent)) 
-
-resources_plot <- resources_data|>
-  ggplot(aes(y = fct_reorder(resource_short, percent), x = percent, fill = first_letter, pattern = pattern)) +
-  geom_col_pattern(color = "black", pattern_fill = "black", pattern_density = 0.1, pattern_angle = 45) +
-  geom_text(aes(label = label_text), hjust = 0, vjust = 0.5, size = 3.5, nudge_x = 0.02) +
-  scale_x_continuous(labels = scales::percent, limits = c(0, 1.15)) +
-  scale_fill_manual(
-    values = c("D" = "#E41A1C", "H" = "#377EB8", "P" = "#4DAF4A"),
-    labels = c("D" = "Digital", "H" = "Human", "P" = "Physical"),
-    guide = guide_legend(title = "Type of resource", order = 1)
-  ) +
-  scale_pattern_manual(
-    values = c("stripe" = "stripe", "none" = "none"),
-    labels = c("stripe" = "Self-study", "none" = "Teaching"),
-    guide = guide_legend(title = "Context", override.aes = list(fill = "#377EB8"), order = 2)
-  ) +
-  labs(
-    title = "Resources used by students",
-    x = "Percentage",
-    y = NULL
-  ) +
-  theme_minimal(base_size = 14) +
-  mytheme +
-  theme(
-    axis.text.y = element_text(size = 12),
-    legend.position = c(0.85, 0.5),
-    legend.justification = c(1, 0.5),
-    legend.background = element_rect(fill = "white", color = "black", linewidth = 0.5),
-    legend.box = "vertical",
-    legend.box.background = element_rect(fill = "white", color = "black", linewidth = 0.5),
-    legend.margin = margin(5, 5, 5, 5),
-    legend.key = element_blank()
-  ) +
-  coord_cartesian(clip = "off")
-
-
-resources_plot
-
-ggsave("Figures/article/resources_use.emf", width = 10, height = 8)
-ggsave("Figures/article/resources_use.svg", width = 10, height = 8)
-```
 
 
 ### AI use 
@@ -1238,6 +1210,58 @@ ggsave("Figures/article/AI_use_all.svg",width=12,height=6)
 
 
 ## Appendix
+### Attendance at lectures and exercises - total + separated for subject and faculty
+
+@fig-att_lect_exc displays the original, detailed version of @fig-att_lect_exc_tot displays the attendance (hours) in Lectures and exercsises/seminars separated by subject and faculty. and @fig-att01_lect_exc_1, with attendance (hours) at lectures and exercises/seminars separated by subject and faculty.
+
+```{r}
+#| label: fig-att_lect_exc
+#| warning: false
+#| message: false
+#| fig-height: 10
+#| fig-width: 8
+#| fig-cap: "Time spent in lectures and exercises by subject"
+
+# Create plot with x-scale 0-25 for all columns
+ plot_data_att |>
+  ggplot(aes(x = hours, fill = group, y = after_stat(100 * count / tapply(count, PANEL, sum)[PANEL]))) +
+  geom_histogram(breaks = c(-0.5, 0.5, 2.5, 4.5, 6.5, 8.5, 10.5, 12.5, 14.5, 16.5, 18.5, 20.5, 22.5, 24.5),
+                 color = 'black', linewidth = 0.3) +
+  scale_x_continuous(limits = c(-1, 26)) +
+  facet_grid(group_label ~ type, scales = "free_y") +
+  scale_fill_manual(values = 
+                      c("Total"     = "#005a32",
+                        "Math LTH"   = "#238b45",
+                        "Math Sci"    = "#41ab5d",
+                        "MStat LTH" = "#74c476",
+                        "MStat Sci"  = "#bae4b3"),
+                    guide = "none") +
+  geom_text(data = excluded_counts,
+            aes(x = Inf, y = Inf, label = label, fill = NULL),
+            vjust = 1.2, hjust = 1, size = 4, fontface = "italic") +
+  labs(title = 'Attendance at Lectures and Exercises',
+       subtitle = paste0('Courses at speed = 50%, ', nlbl),
+       x = "Time (hours)",
+       y = "Percentage (%)") +
+  theme_minimal(base_size = 16) +
+   mytheme + 
+  theme(panel.spacing = unit(0.5, "lines"),
+        aspect.ratio = 1,
+        strip.text = element_text(face = "bold"),
+        
+    #     plot.caption = element_text(size=14),
+    #     axis.text.x = element_text(size = 16),
+    #     axis.text.y = element_text(size = 16),
+    # legend.text = element_text(size = 16)
+    )
+
+ggsave("Figures/article/hist_lect_exc.emf", width = 10, height = 12)
+ggsave("Figures/article/hist_lect_exc.svg", width = 10, height = 12)
+
+```
+
+
+
 ### Attendance at scheduled hours 
 Alternatives with lectures and exercises separately (no total). Code (commented out) is available here in the qmd-file. 
 
