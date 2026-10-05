@@ -268,11 +268,39 @@ dfe <- df |>
 
 
 
+## Resources with codes --------------------------------------------------
+resources_data <- read_excel("Data/Resurser_antal_kod.xlsx", sheet = "English") |>
+  rename(
+    resource = Resource,
+    n_label = `No of responses (%)`,
+    code_full = `Code (resource/context)`
+  ) |>
+  separate_wider_regex(
+    n_label,
+    patterns = c(n = "\\d+", "\\s+\\(", percent = "[^)]+", "\\)"),
+    cols_remove = FALSE
+  ) |>
+  mutate(
+    n = as.integer(n),
+    percent = as.double(str_remove(percent, "%"))
+  ) |>
+  separate_wider_delim(
+    code_full,
+    delim = "/",
+    names = c("code_1", "code_2"),
+    too_few = "align_start",
+    cols_remove = FALSE
+  ) |>
+  mutate(across(c(code_1, code_2), str_trim)) |>
+  select(resource, n, percent, n_label, code_full, code_1, code_2)
+
+
 ############# Save dfs
 saveRDS(df,'Data/enkat.rds')
 saveRDS(dfe, 'Data/enkat_eng.rds')
 saveRDS(item_labels,'Data/item_labels.rds')
 saveRDS(course_table, 'Data/course_table.rds')
+saveRDS(resources_data, 'Data/resources_data.rds')
 
 rm(list=c("df","dfe","df0","df0_eng",
           "item_labels","item_labels_eng",
