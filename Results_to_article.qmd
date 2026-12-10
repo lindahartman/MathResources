@@ -1280,14 +1280,7 @@ ggsave("Figures/article/AI_use_all.svg",width=12,height=6)
 
 
 plot_data_fac3= enkat_eng |> 
-  select(ID,prog,faculty,course_code,subject,course_gr,starts_with("Påstående")) |> 
-  mutate(fac3 = factor( case_when(
-    faculty == "Science" ~ "Science",
-    prog %in% c("Teknisk fysik","Teknisk matematik") ~ "Eng, math + phys",
-    faculty=="Engineering" ~ "Eng, other"),
-    levels=c("Eng, other","Eng, math + phys","Science")),
-    .after=faculty
-    ) |> 
+  select(ID,prog,fac3,course_code,subject,course_gr,starts_with("Påstående")) |> 
   pivot_longer(starts_with("Påstående"),names_to="Statement")  |> 
   filter(parse_number(Statement)!=13,!is.na(value)) |> 
   mutate(Statement_f = 
@@ -1330,8 +1323,8 @@ plot_data_fac3 |> left_join(statem_order) |>
     plot.margin = margin(5.5, 5.5, 5.5, 30)
   ) 
 
-ggsave("Figures/article/goals_faculty3.emf",width=13,height=12)
-ggsave("Figures/article/goals_faculty3.svg",width=13,height=12)
+ggsave("Figures/article/goals_fac3.emf",width=13,height=12)
+ggsave("Figures/article/goals_fac3.svg",width=13,height=12)
 
 # p_goals
 ```

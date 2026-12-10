@@ -264,7 +264,27 @@ dfe <- df |>
       "Other Education"                           = "Annan utbildning:"
     ),
     .after = prog
-  )
+  ) |> 
+  # Add 'faculty' split in 3 eg eng phys + eng math in its own group
+  mutate(
+    fac3 = factor( case_when(
+      faculty == "Science" ~ "Science",
+      prog %in% c("Teknisk fysik","Teknisk matematik") ~ "Eng, math + phys",
+      faculty=="Engineering" ~ "Eng, other"),
+      levels=c("Eng, other","Eng, math + phys","Science")),
+    .after=faculty
+  ) |> 
+  # Add  self study time (%): Tid_self_proc as 100 - Tid_schema_proc 
+  mutate(Tid_self_proc= 100 - Tid_schema_proc) |>  
+  # Tid_self_proc in 3 groups
+  mutate(Tid_self_grp5 = case_when(
+    Tid_self_proc == 0   ~ "0%",
+    Tid_self_proc <= 30  ~ "1–30%",
+    Tid_self_proc <= 50  ~ "31–50%",
+    Tid_self_proc <= 70  ~ "51–70%",
+    Tid_self_proc <= 100 ~ "71–100%"
+  ) |> factor(levels = c("0%", "1–30%", "31–50%", "51–70%", "71–100%")),
+  .after = Tid_self_proc)
 
 
 
