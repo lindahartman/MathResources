@@ -395,6 +395,56 @@ ggsave("Figures/article/prop_sched.svg",width=13,height=6)
 
 ```
 
+Then in a simplified version only separated for Maths vs Math stat:
+
+```{r}
+#| label: fig-violin_subject
+#| fig-cap: "Time spent in scheduled hours per week by subject"
+#| fig-width: 8
+
+lbl_levels <- c("Total", "Math (year 1)", "Math stat (year 2-3)")
+
+seldata <- enkat_eng |> filter(!is.na(subject))
+plot_data_subj <- bind_rows(
+  seldata |> mutate(grp = "Total"),
+  seldata |> mutate(grp = case_when(subject == "Mathematics" ~ "Math (year 1)",
+                                    subject == "Mathematical Statistics" ~ "Math stat (year 2-3)"))) |>
+  mutate(grp = factor(grp, levels = lbl_levels))
+
+plot_data_subj_sum <- plot_data_subj |> group_by(grp) |>
+  summarize(nlab = paste0("n = \n", n()),
+            Tid_schema_proc = mean(Tid_schema_proc))
+
+plot_data_subj |>
+  ggplot(aes(x = grp, y = Tid_schema_proc, fill = grp)) +
+  geom_violin() +
+  geom_text(aes(label = nlab, color = grp), data = plot_data_subj_sum, size = 5) +
+  scale_color_manual(values = c("Total" = "white",
+                                "Math (year 1)" = "black",
+                                "Math stat (year 2-3)" = "black"), guide = "none") +
+  scale_fill_manual(values = c("Total" = "#005a32",
+                               "Math (year 1)" = "#41ab5d",
+                               "Math stat (year 2-3)" = "#bae4b3")) +
+  scale_x_discrete(labels = c("Total" = "Total",
+                              "Math (year 1)" = "Math\n(year 1)",
+                              "Math stat (year 2-3)" = "Math stat\n(year 2-3)")) +
+  labs(x = NULL, y = NULL,
+       title = "Proportion time student spent on scheduled activities (%)",
+       caption = str_wrap("Approximately, what is the percentage 
+       of the total study time for this course 
+       that you have spent on scheduled activities the last week? 
+       Give an approximate answer in percentage. 
+       The rest of the time is assumed to be self study.",
+                          width = 120)) +
+  theme_minimal(base_size = 14) +
+  mytheme +
+  theme(legend.position = "none")
+
+
+ggsave("Figures/article/prop_sched_2.emf",width=13,height=6)
+ggsave("Figures/article/prop_sched_2.svg",width=13,height=6)
+```
+
 ### Time allocated to study (hours) on course activities, during previous week
 
 Of the `r enkat_eng |> filter(!is.na(subj_fac), speed==0.5) |>  count()` students taking a mathematics course at 50% speed, 
