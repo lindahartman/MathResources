@@ -172,6 +172,8 @@ ggsave("Figures/article/goals.svg",width=13,height=6)
 
 ### Goals separated for Faculties
 
+This section shows a split between faculty. In Appendix there is now results from a similar split with a mid-group consisting of students of Engineering physics and mathematics, see @fig-goals_bar_fac3.  (If we decide to use that one I will move it here and have the split in faculties in appendix.)
+
 @fig-goals_bar_fac shows the distribution of student goals for studying mathematics across the survey respondent, when split over the two faculties.
 
 ```{r}
@@ -354,7 +356,10 @@ plot_data= bind_rows(
 
 
 plot_data_sum <- plot_data |> group_by(subj_fac) |> 
-  summarize(n=n(),nlab=paste0("n = \n",n),Tid_schema_proc = mean(Tid_schema_proc))
+  summarize(n=n(),
+            nlab=paste0("n = \n",n),
+            Tid_schema_proc = mean(Tid_schema_proc)
+            )
 
 nlbl=paste0(" n = ", plot_data |> filter(subj_fac != "Total") |> count()) 
 
@@ -1263,6 +1268,74 @@ ggsave("Figures/article/AI_use_all.svg",width=12,height=6)
 
 
 ## Appendix
+### Goals split in 3 groups
+@fig-goals_bar_f is a variant of @fig-goals_bar_fac, but where split is in 3 groups: Science faculty, engineering (engineering physics or mathematics) and engineering (all other programs).
+
+```{r}
+#| label: fig-goals_bar_fac3
+#| fig-cap: "Goals for studying mathematics  (separated in 3 groups)"
+#| fig-width: 13
+#| fig-height: 13
+
+
+
+plot_data_fac3= enkat_eng |> 
+  select(ID,prog,faculty,course_code,subject,course_gr,starts_with("Påstående")) |> 
+  mutate(fac3 = factor( case_when(
+    faculty == "Science" ~ "Science",
+    prog %in% c("Teknisk fysik","Teknisk matematik") ~ "Eng, math + phys",
+    faculty=="Engineering" ~ "Eng, other"),
+    levels=c("Eng, other","Eng, math + phys","Science")),
+    .after=faculty
+    ) |> 
+  pivot_longer(starts_with("Påstående"),names_to="Statement")  |> 
+  filter(parse_number(Statement)!=13,!is.na(value)) |> 
+  mutate(Statement_f = 
+    factor(parse_number(Statement), ordered = TRUE,
+                            labels = past_lbl)) |> 
+  count(fac3,Statement_f, value, .drop = FALSE) |>
+  group_by(fac3,Statement_f) |> 
+  mutate(percent = n / sum(n)) 
+
+
+plot_data_fac3 |> left_join(statem_order) |> 
+  ggplot(aes(x = fct_reorder(Statement_f,-percent_full), 
+             y = percent, 
+             fill = fct_rev(value))) +
+  geom_col(position = position_stack(reverse = TRUE)) +
+  scale_y_continuous(labels = percent) +
+    facet_grid(rows=vars(fac3)) +
+  labs(
+ #   title="I study to/because...",
+     title="I study to...",
+    caption="To what degree do you agree with the following statements about your studies in this course?",
+    x = NULL,
+   # y = "Percent",
+   y=NULL,
+    fill = NULL
+  ) +
+  scale_fill_viridis_d(
+    option = "D",
+    direction = -1,
+    labels = c("Completely", "","","", "", "Not at all")
+  ) +
+  scale_x_discrete(drop = FALSE) +
+  guides(fill = guide_legend(reverse = FALSE, nrow = 1)) +
+  theme_minimal(base_size = 14) +mytheme +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1,size=16),
+    legend.position = "bottom",
+   # legend.justification = "center",
+  #  legend.box.just = "top",
+    legend.direction = "horizontal",
+    plot.margin = margin(5.5, 5.5, 5.5, 30)
+  ) 
+
+ggsave("Figures/article/goals_faculty3.emf",width=13,height=12)
+ggsave("Figures/article/goals_faculty3.svg",width=13,height=12)
+
+# p_goals
+```
+
 ### Attendance at lectures and exercises - total + separated for subject and faculty
 
 @fig-att_lect_exc displays the original, detailed version of @fig-att_lect_exc_tot displays the attendance (hours) in Lectures and exercsises/seminars separated by subject and faculty. and @fig-att01_lect_exc_1, with attendance (hours) at lectures and exercises/seminars separated by subject and faculty.
