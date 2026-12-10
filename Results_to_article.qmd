@@ -483,12 +483,14 @@ ggplot(split_dens, aes(y = y, xmin = xmin, xmax = xmax, fill = grp, alpha = side
                                "Math (year 1)" = "#41ab5d",
                                "Math stat (year 2-3)" = "#bae4b3"), guide = "none") +
   scale_alpha_manual(values = c("Scheduled" = 1, "Self study" = 0.4),
-                     guide = guide_legend(override.aes = list(fill = "#005a32"))) +
+                     guide = guide_legend(override.aes = list(fill = "#005a32"),
+                                           label.position = "bottom")) +
   labs(x = NULL, y = "Percent of total study time", alpha = NULL,
        title = "Scheduled activities vs self study",
        subtitle = "Distribution  across students of percent time spent" ) +
   theme_minimal(base_size = 14) +
-  mytheme
+  mytheme +
+  theme(legend.position = "bottom")
 
 
 ggsave("Figures/article/prop_sched_self.emf",width=13,height=6)
@@ -1369,7 +1371,7 @@ ggsave("Figures/article/AI_use_all.svg",width=12,height=6)
 
 ## Appendix
 ### Goals split in 3 groups
-@fig-goals_bar_f is a variant of @fig-goals_bar_fac, but where split is in 3 groups: Science faculty, engineering (engineering physics or mathematics) and engineering (all other programs).
+@fig-goals_bar_fac3 is a variant of @fig-goals_bar_fac, but where split is in 3 groups: Science faculty, engineering (engineering physics or mathematics) and engineering (all other programs).
 
 ```{r}
 #| label: fig-goals_bar_fac3
