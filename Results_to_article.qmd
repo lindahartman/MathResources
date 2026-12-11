@@ -1301,7 +1301,7 @@ ggsave("Figures/article/resources_mean.svg",width=9,height=6)
 ```{r}
 #| label: fig-resources_5_6_subj
 #| fig-width: 9
-#| fig-height: 9
+#| fig-height: 6
 #| message: false
 #| warning: false
 #| fig-cap: "Popularity of self-study resources, overall and by subject (ratings 5-6)"
