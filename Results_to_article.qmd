@@ -4,6 +4,9 @@ author: "Linda Hartman and Sara Maad Sasane"
 format: 
   html:
     embed-resources: true 
+    toc: true
+    toc-depth: 3
+    toc-location: left
     number-sections: false
     fig-cap-location: bottom
 fig-cap-prefix: "Figure"
@@ -23,8 +26,6 @@ library(patchwork)
 library(gt)
 library(ggsankey)
 library(ggpattern)
-
-
 ```
 
 ```{r}
@@ -343,7 +344,7 @@ ggsave("Figures/article/studytime.svg",width=13,height=6)
 The stated proportion of time allocated to scheduled activities is reported for all students with data on which course they took (1 student lacking that info). @fig-violin_all displays this distribution across different subject and faculty combinations.
 ```{r}
 #| label: fig-violin_all
-#| fig-cap: "Time spent in scheduled hours per week by subject"
+#| fig-cap: "Distribution density plots of proportion time spent in scheduled hours per week, separated for Mathematics (year 1) and Mathematical statistics (year 2-3)"
 #| fig-width: 8
 
 seldata =  enkat_eng |> filter(!is.na(subj_fac)) 
@@ -379,7 +380,7 @@ plot_data |>
                         "Math Sci"    = "#41ab5d",
                         "MStat LTH" = "#74c476",
                         "MStat Sci"  = "#bae4b3")) +
-  labs(x = NULL, y = NULL, title = "Proportion time student spent on scheduled activities (%)", subtitle=nlbl,
+  labs(x = NULL, y = NULL, title = "Proportion of total time spent on scheduled activities (%)", subtitle=nlbl,
        caption = str_wrap("Approximately, what is the percentage 
        of the total study time for this course 
        that you have spent on scheduled activities the last week? 
@@ -395,12 +396,8 @@ ggsave("Figures/article/prop_sched.svg",width=13,height=6)
 
 ```
 
-Then in a simplified version only separated for Maths vs Math stat:
-
 ```{r}
-#| label: fig-violin_subject
-#| fig-cap: "Time spent in scheduled hours per week by subject"
-#| fig-width: 8
+#| label: data_subj
 
 lbl_levels <- c("Total", "Math (year 1)", "Math stat (year 2-3)")
 
@@ -410,92 +407,78 @@ plot_data_subj <- bind_rows(
   seldata |> mutate(grp = case_when(subject == "Mathematics" ~ "Math (year 1)",
                                     subject == "Mathematical Statistics" ~ "Math stat (year 2-3)"))) |>
   mutate(grp = factor(grp, levels = lbl_levels))
+```
 
-plot_data_subj_sum <- plot_data_subj |> group_by(grp) |>
-  summarize(nlab = paste0("n = \n", n()),
-            Tid_schema_proc = mean(Tid_schema_proc))
 
-plot_data_subj |>
-  ggplot(aes(x = grp, y = Tid_schema_proc, fill = grp)) +
-  geom_violin() +
-  geom_text(aes(label = nlab, color = grp), data = plot_data_subj_sum, size = 5) +
-  scale_color_manual(values = c("Total" = "white",
-                                "Math (year 1)" = "black",
-                                "Math stat (year 2-3)" = "black"), guide = "none") +
-  scale_fill_manual(values = c("Total" = "#005a32",
-                               "Math (year 1)" = "#41ab5d",
-                               "Math stat (year 2-3)" = "#bae4b3")) +
-  scale_x_discrete(labels = c("Total" = "Total",
-                              "Math (year 1)" = "Math\n(year 1)",
-                              "Math stat (year 2-3)" = "Math stat\n(year 2-3)")) +
-  labs(x = NULL, y = NULL,
-       title = "Proportion time student spent on scheduled activities (%)",
-       caption = str_wrap("Approximately, what is the percentage 
+
+
+The distribution of the stated share of scheduled time is shown in @fig-density_subject as density curves, with the total cohort on top and, below, Math (year 1) and Math stat (year 2-3) separately. A violin-plot version of the same data is given in the Appendix (@fig-violin_subject).
+
+```{r}
+#| label: fig-density_subject
+#| fig-height: 8
+#| fig-cap: "Time spent in scheduled hours per week by subject"
+#| fig-width: 8
+
+lbl_levels <- c("Total", "Math (year 1)", "Math stat (year 2-3)")
+
+dens_fill <- c("Total" = "#005a32",
+               "Math (year 1)" = "#41ab5d",
+               "Math stat (year 2-3)" = "#bae4b3")
+x_lim <- range(plot_data_subj$Tid_schema_proc, na.rm = TRUE)
+
+dens_base <- function(data) {
+  ggplot(data, aes(x = Tid_schema_proc, fill = grp)) +
+    geom_density() +
+    scale_fill_manual(values = dens_fill) +
+    scale_x_continuous(limits = x_lim, breaks = c(0, 25, 50, 75, 100),
+                       labels = c("0", "", "50", "", "100")) +
+    labs(x = "Scheduled time as percent of total") +
+    theme_minimal(base_size = 14) +
+    mytheme +
+    theme(legend.position = "none",
+          panel.grid.minor = element_blank(),
+          panel.grid.major.y = element_blank(),
+          axis.title.y = element_blank(),
+          axis.text.y = element_blank(),
+          axis.ticks.y = element_blank())
+}
+
+# Facet labels with n as a second line
+n_tab <- plot_data_subj |>
+  filter(!is.na(Tid_schema_proc)) |>
+  count(grp)
+grp_n <- setNames(paste0(n_tab$grp, "\n(n = ", n_tab$n, ")"), n_tab$grp)
+
+p_dens_total <- dens_base(filter(plot_data_subj, grp == "Total")) +
+  facet_wrap(vars(grp), labeller = labeller(grp = grp_n))
+
+p_dens_subj <- dens_base(filter(plot_data_subj, grp != "Total")) +
+  facet_wrap(vars(grp), nrow = 2, labeller = labeller(grp = grp_n))
+
+# Common y-range across all panels
+y_max <- max(layer_data(p_dens_total)$y, layer_data(p_dens_subj)$y)
+p_dens_total <- p_dens_total + coord_cartesian(ylim = c(0, y_max * 1.02))
+p_dens_subj <- p_dens_subj + coord_cartesian(ylim = c(0, y_max * 1.02))
+
+# Spacer gives clear separation between the two parts
+(p_dens_total / plot_spacer() / p_dens_subj) +
+  plot_layout(heights = c(1, 0.15, 2)) +
+  plot_annotation(
+    title = "Proportion of total time spent on scheduled activities (%)",
+    caption = str_wrap("Approximately, what is the percentage 
        of the total study time for this course 
        that you have spent on scheduled activities the last week? 
        Give an approximate answer in percentage. 
        The rest of the time is assumed to be self study.",
-                          width = 120)) +
-  theme_minimal(base_size = 14) +
-  mytheme +
-  theme(legend.position = "none")
+                       width = 120))
 
 
-ggsave("Figures/article/prop_sched_2.emf",width=13,height=6)
-ggsave("Figures/article/prop_sched_2.svg",width=13,height=6)
+ggsave("Figures/article/prop_sched_dens_2.emf",width=13,height=6)
+ggsave("Figures/article/prop_sched_dens_2.svg",width=13,height=6)
 ```
 
 
-I tried a version where I plot scheduled time to the left and self-study to the right:
-
-```{r}
-#| label: fig-violin_subject_split
-#| fig-cap: "Scheduled (left) and self-study (right) share of study time by subject"
-#| fig-width: 8
-
-# Densities computed by hand: ggplot2 has no built-in split violin
-split_dens <- plot_data_subj |>
-  tidyr::pivot_longer(c(Tid_schema_proc, Tid_self_proc),
-                      names_to = "side", values_to = "val") |>
-  filter(!is.na(val)) |>
-  group_by(grp, side) |>
-  # Mimic geom_violin defaults: trim to data range, n = 512, scale = "area"
-  reframe(y = density(val, from = min(val), to = max(val), n = 512)$x,
-          dens = density(val, from = min(val), to = max(val), n = 512)$y) |>
-  mutate(w = 0.45 * dens / max(dens),
-         x = as.numeric(grp),
-         xmin = if_else(side == "Tid_schema_proc", x - w, x),
-         xmax = if_else(side == "Tid_schema_proc", x, x + w),
-         side = factor(side, c("Tid_schema_proc", "Tid_self_proc"),
-                       c("Scheduled", "Self study")))
-
-x_labs <- plot_data_subj |>
-  count(grp) |>
-  mutate(lab = paste0(c("Total", "Math\n(year 1)", "Math stat\n(year 2-3)"),
-                      "\nn = ", n)) |>
-  pull(lab)
-
-ggplot(split_dens, aes(y = y, xmin = xmin, xmax = xmax, fill = grp, alpha = side,
-                       group = interaction(grp, side))) +
-  geom_ribbon(orientation = "y", color = "grey30") +
-  scale_x_continuous(breaks = 1:3, labels = x_labs) +
-  scale_fill_manual(values = c("Total" = "#005a32",
-                               "Math (year 1)" = "#41ab5d",
-                               "Math stat (year 2-3)" = "#bae4b3"), guide = "none") +
-  scale_alpha_manual(values = c("Scheduled" = 1, "Self study" = 0.4),
-                     guide = guide_legend(override.aes = list(fill = "#005a32"),
-                                           label.position = "bottom")) +
-  labs(x = NULL, y = "Percent of total study time", alpha = NULL,
-       title = "Scheduled activities vs self study",
-       subtitle = "Distribution  across students of percent time spent" ) +
-  theme_minimal(base_size = 14) +
-  mytheme +
-  theme(legend.position = "bottom")
-
-
-ggsave("Figures/article/prop_sched_self.emf",width=13,height=6)
-ggsave("Figures/article/prop_sched_self.svg",width=13,height=6)
-```
 
 ### Time allocated to study (hours) on course activities, during previous week
 
@@ -662,6 +645,95 @@ excluded_counts <- bind_rows(
 
 ggsave("Figures/article/hist_lect_exc_tot.emf", width = 10, height = 12)
 ggsave("Figures/article/hist_lect_exc_tot.svg", width = 10, height = 12)
+
+```
+
+Version with the total cohort on top and, below, rows for the two subjects (faculties pooled):
+
+```{r}
+#| label: fig-att_lect_exc_subj
+#| warning: false
+#| message: false
+#| fig-height: 8
+#| fig-width: 8
+#| fig-cap: "Time spent in lectures and exercises, total cohort (top) and by subject (bottom)"
+
+att_long <- sel_data |>
+  transmute(subject = as.character(subject),
+            Lectures = Tid_uppd_timmar_1,
+            Exercises = Tid_exercise,
+            `Lect + Exerc` = Tid_uppd_timmar_1 + Tid_exercise) |>
+  pivot_longer(-subject, names_to = "type", values_to = "hours") |>
+  mutate(type = factor(type, levels = c("Lectures", "Exercises", "Lect + Exerc")),
+         subject = factor(subject, levels = c("Mathematics", "Mathematical Statistics")))
+
+subj_n <- sel_data |> count(subject)
+subj_lbl <- setNames(paste0(c("Math (year 1)", "Math stat\n(year 2-3)"),
+                            "\n(n = ", subj_n$n, ")"),
+                     subj_n$subject)
+tot_lbl <- paste0("Total\n(n = ", nrow(sel_data), ")")
+
+# Counts of observations beyond the x-axis limit (25 h)
+att_excl <- att_long |>
+  group_by(subject, type) |>
+  summarize(n_out = sum(hours > 25), .groups = "drop") |>
+  mutate(label = if_else(n_out > 0, paste0("n(>25 h) = ", n_out), NA_character_))
+att_excl_tot <- att_long |>
+  group_by(type) |>
+  summarize(n_out = sum(hours > 25), .groups = "drop") |>
+  mutate(label = if_else(n_out > 0, paste0("n(>25 h) = ", n_out), NA_character_))
+
+att_hist <- function(data, excl, fill) {
+  ggplot(data, aes(x = hours,
+                   y = after_stat(100 * count / tapply(count, PANEL, sum)[PANEL]))) +
+    geom_histogram(breaks = c(-0.5, 0.5, 2.5, 4.5, 6.5, 8.5, 10.5, 12.5, 14.5,
+                              16.5, 18.5, 20.5, 22.5, 24.5),
+                   fill = fill, color = "black", linewidth = 0.3) +
+    scale_x_continuous(limits = c(-1, 26)) +
+    scale_y_continuous(breaks = c(0, 20, 40)) +
+    geom_text(data = excl, aes(x = Inf, y = Inf, label = label),
+              vjust = 1.2, hjust = 1, size = 4, fontface = "italic",
+              inherit.aes = FALSE) +
+    labs(x = "Time (hours)", y = "Percentage (%)") +
+    theme_minimal(base_size = 16) +
+    mytheme +
+    theme(panel.spacing = unit(0.5, "lines"),
+          panel.grid.minor = element_blank(),
+          strip.text = element_text(face = "bold"))
+}
+
+p_att_tot <- att_hist(mutate(att_long, row_lbl = tot_lbl),
+                      mutate(att_excl_tot, row_lbl = tot_lbl), "#005a32") +
+  facet_grid(rows = vars(row_lbl), cols = vars(type))
+
+p_att_subj <- att_hist(att_long, att_excl, "#41ab5d") +
+  facet_grid(rows = vars(subject), cols = vars(type),
+             labeller = labeller(subject = subj_lbl)) +
+  theme(strip.text.x = element_blank())
+
+# Share the y-scale across all three rows, separately for each column (type)
+panel_max <- function(p) {
+  lay <- ggplot_build(p)
+  lay$layout$layout |>
+    select(PANEL, type) |>
+    left_join(layer_data(p, 1) |> group_by(PANEL) |> summarize(ymax = max(y)),
+              by = "PANEL")
+}
+y_lim <- bind_rows(panel_max(p_att_tot), panel_max(p_att_subj)) |>
+  group_by(type) |>
+  summarize(ymax = max(ymax) * 1.05)
+
+p_att_tot <- p_att_tot + geom_blank(data = y_lim, aes(x = 0, y = ymax), inherit.aes = FALSE)
+p_att_subj <- p_att_subj + geom_blank(data = y_lim, aes(x = 0, y = ymax), inherit.aes = FALSE)
+
+(p_att_tot / plot_spacer() / p_att_subj) +
+  plot_layout(heights = c(1, 0.15, 2)) +
+  plot_annotation(title = "Attendance at Lectures and Exercises",
+                  caption = paste0("Courses at speed = 50%, n = ", nrow(sel_data)))
+
+
+ggsave("Figures/article/hist_lect_exc_subj.emf", width = 10, height = 10)
+ggsave("Figures/article/hist_lect_exc_subj.svg", width = 10, height = 10)
 
 ```
 
@@ -1222,108 +1294,65 @@ ggsave("Figures/article/resources_mean.emf",width=9,height=6)
 ggsave("Figures/article/resources_mean.svg",width=9,height=6)
 ```
 
-### Proportion at level 5 och 6
+### Most used resources (Proportion at level 5 och 6)
 
-@fig-resources_5_6 displays the 7 most commonly used self study resources, with the proportion of students stating level 5 or 6, split by subject/faculty-combination.
-
-```{r}
-subj_fac_n <- enkat_eng |> 
-  filter(!is.na(subj_fac)) |>
-  count(subj_fac) |>
-  deframe()
-
-
-plot_data <- enkat_eng |>
-  select(subj_fac,starts_with("Resurs_Likert")) |>
-  filter(!is.na(subj_fac)) |>
-  pivot_longer(
-    matches("^Resurs_Likert_\\d+_bin$"),
-    names_to  = "item",
-    values_to = "bin"
-  ) |> 
-  filter(item %in% paste0("Resurs_Likert_", 
-                          c(1, 2, 5, 8, 12, 16, 18),
-                          "_bin")) |>
-  filter(!is.na(bin), !is.na(subj_fac)) |>
-  count(subj_fac, item, bin) |>
-  # Set pct to 0 for missing combinations
-   complete(subj_fac, item, bin, fill = list(n=0)) |> 
-  group_by(subj_fac, item) |>
-  mutate(total = sum(n), pct = n / total) |>
-  ungroup() |>
-  mutate(subj_fac = fct_relabel(subj_fac, \(x) paste0(x, " (n=", subj_fac_n[x], ")"))) |> 
-  filter(bin=="Often") |> 
-  mutate(item_label = item_short[
-    str_remove(item, "_bin$")
-    ]) 
- 
-  # Calculate total sample size for overall
-  overall_n <- enkat_eng |> 
-    filter(!is.na(subj_fac)) |> 
-    nrow()
-  
-  overall <- plot_data |>
-    summarise(n = sum(n), total = sum(total), .by = item_label) |>
-    mutate(pct = n / total,
-           subj_fac = factor(paste0("Overall (n=", overall_n, ")"), 
-                            levels = c(levels(plot_data$subj_fac), 
-                                       paste0("Overall (n=", overall_n, ")"))),
-           item_label0 = fct_reorder(item_label, pct, .desc = TRUE)) |> 
-    mutate(
-    item_label = factor(paste0(item_label0, " (", round(pct * 100), "%)")),
-    item_label = fct_reorder(item_label, pct, .desc = TRUE)) 
-   
-  
-  
-plot_data <- plot_data |>
-  mutate(
-    item_label = factor(item_label, levels = levels(overall$item_label0),labels=levels(overall$item_label))
-  )
-
-#  plot_data_full <- bind_rows(
-#    plot_data |> mutate(subj_fac = fct_expand(subj_fac, "Overall")),
-#    overall
-#  )
-  
-```
-
+@fig-resources_5_6_subj displays the 7 most commonly used self study resources, with the proportion of students stating level 5 or 6, for all students (Overall) and separately for Math (year 1) and Math stat (year 2-3). The version split by subject/faculty-combination is given in the Appendix (@fig-resources_5_6).
 
 ```{r}
-#| label: fig-resources_5_6
+#| label: fig-resources_5_6_subj
 #| fig-width: 9
-#| fig-height: 6
+#| fig-height: 9
 #| message: false
 #| warning: false
-#| fig-cap: "Commonly used self-study resources by subject with overall usage levels (ratings 5-6)"
+#| fig-cap: "Popularity of self-study resources, overall and by subject (ratings 5-6)"
 
-set.seed(123)
+res_items <- paste0("Resurs_Likert_", c(1, 2, 5, 8, 12, 16, 18), "_bin")
+res_levels <- c("Overall", "Math (year 1)", "Math stat (year 2-3)")
 
-p <- plot_data |>
-    ggplot(aes(x=pct, y=fct_rev(subj_fac), color=item_label)) +
-    geom_path(aes(group=item_label), alpha=0.7, linewidth=1.2) +
-    geom_jitter(size=5, width=0, height=0.05, alpha=0.8) +
-    geom_jitter(
-      data = overall |> mutate(subj_fac = fct_rev(subj_fac)),
-      aes(y=subj_fac, group=NA),
-      shape = 18, size = 8,width=0, height=0.05,alpha=0.8
-    ) +
-    labs(title='Commonly used self study resources', 
-         subtitle = 'Overall percentage for level 5 and 6 in parentheses',
-         x = "Percentage for level 5+6\n (1 = Never, 6 = Always)", 
-         y = NULL, 
-         color = NULL,
-         ) +
-    scale_x_continuous(labels = scales::percent, limits = c(0, 1)) +
-    scale_y_discrete(drop = FALSE) +
-    theme_minimal(base_size = 15) +
+res_base <- enkat_eng |>
+  filter(!is.na(subject)) |>
+  mutate(grp = case_when(subject == "Mathematics" ~ "Math (year 1)",
+                         subject == "Mathematical Statistics" ~ "Math stat (year 2-3)"))
+
+res_pct <- bind_rows(res_base |> mutate(grp = "Overall"), res_base) |>
+  select(grp, all_of(res_items)) |>
+  pivot_longer(-grp, names_to = "item", values_to = "bin") |>
+  filter(!is.na(bin)) |>
+  summarize(pct = mean(bin == "Often"), .by = c(grp, item)) |>
+  mutate(item_label = item_short[str_remove(item, "_bin$")])
+
+# Order resources by overall share; show the overall percentage in the label
+res_order <- res_pct |>
+  filter(grp == "Overall") |>
+  arrange(desc(pct)) |>
+  mutate(lab = paste0(item_label, " (", round(pct * 100), "%)"))
+
+res_n <- bind_rows(res_base |> mutate(grp = "Overall"), res_base) |>
+  count(grp) |>
+  mutate(grp_lbl = paste0(grp, " (n=", n, ")"))
+
+res_plot <- res_pct |>
+  mutate(item_label = factor(item_label, levels = res_order$item_label, labels = res_order$lab),
+         grp = factor(grp, levels = res_levels, labels = res_n$grp_lbl[match(res_levels, res_n$grp)]))
+
+res_plot |>
+  ggplot(aes(x = pct, y = fct_rev(grp), color = item_label)) +
+  geom_path(data = filter(res_plot, !str_starts(grp, "Overall")),
+            aes(group = item_label), alpha = 0.7, linewidth = 1.2) +
+  geom_point(data = filter(res_plot, !str_starts(grp, "Overall")),
+             size = 5, alpha = 0.8) +
+  geom_point(data = filter(res_plot, str_starts(grp, "Overall")),
+             shape = 18, size = 8, alpha = 0.8) +
+  labs(title = "Popularity of self study resources",
+     #  subtitle = "Overall percentage for level 5 and 6 in parentheses",
+       x = "Percentage for level 5+6\n (1 = Never, 6 = Always)",
+       y = NULL, color = "Resource (% at level 5 or 6)") +
+  scale_x_continuous(labels = scales::percent, limits = c(0, 1)) +
+  theme_minimal(base_size = 15) +
   mytheme
 
-
-p
-
-
-ggsave("Figures/article/resources_high.emf",width=9,height=6)
-ggsave("Figures/article/resources_high.svg",width=9,height=6)
+ggsave("Figures/article/resources_high_subj.emf", width = 9, height = 5)
+ggsave("Figures/article/resources_high_subj.svg", width = 9, height = 5)
 ```
 
 
@@ -1430,10 +1459,107 @@ ggsave("Figures/article/goals_fac3.svg",width=13,height=12)
 
 # p_goals
 ```
+### Distribution of scheduled time share by subject (violin plot)
+
+@fig-violin_subject shows the same data as @fig-density_subject, the stated share of study time spent on scheduled activities, as violin plots instead of density curves. The distribution is shown for the total cohort and separately for Math (year 1) and Math stat (year 2-3); faculties are pooled. The text label in each violin gives the number of students.
+
+```{r}
+#| label: fig-violin_subject
+#| fig-cap: "Time spent in scheduled hours per week by subject"
+#| fig-width: 8
+
+plot_data_subj_sum <- plot_data_subj |> group_by(grp) |>
+  summarize(nlab = paste0("n = \n", n()),
+            Tid_schema_proc = mean(Tid_schema_proc))
+
+plot_data_subj |>
+  ggplot(aes(x = grp, y = Tid_schema_proc, fill = grp)) +
+  geom_violin() +
+  geom_text(aes(label = nlab, color = grp), data = plot_data_subj_sum, size = 5) +
+  scale_color_manual(values = c("Total" = "white",
+                                "Math (year 1)" = "black",
+                                "Math stat (year 2-3)" = "black"), guide = "none") +
+  scale_fill_manual(values = c("Total" = "#005a32",
+                               "Math (year 1)" = "#41ab5d",
+                               "Math stat (year 2-3)" = "#bae4b3")) +
+  scale_x_discrete(labels = c("Total" = "Total",
+                              "Math (year 1)" = "Math\n(year 1)",
+                              "Math stat (year 2-3)" = "Math stat\n(year 2-3)")) +
+  labs(x = NULL, y = NULL,
+       title = "Proportion time student spent on scheduled activities (%)",
+       caption = str_wrap("Approximately, what is the percentage 
+       of the total study time for this course 
+       that you have spent on scheduled activities the last week? 
+       Give an approximate answer in percentage. 
+       The rest of the time is assumed to be self study.",
+                          width = 120)) +
+  theme_minimal(base_size = 14) +
+  mytheme +
+  theme(legend.position = "none")
+
+
+ggsave("Figures/article/prop_sched_2.emf",width=13,height=6)
+ggsave("Figures/article/prop_sched_2.svg",width=13,height=6)
+```
+
+
+### Scheduled vs self-study share of study time by subject
+
+I tried a version where I plot scheduled time to the left and self-study to the right:
+
+```{r}
+#| label: fig-violin_subject_split
+#| fig-cap: "Scheduled (left) and self-study (right) share of study time by subject"
+#| fig-width: 8
+
+# Densities computed by hand: ggplot2 has no built-in split violin
+split_dens <- plot_data_subj |>
+  tidyr::pivot_longer(c(Tid_schema_proc, Tid_self_proc),
+                      names_to = "side", values_to = "val") |>
+  filter(!is.na(val)) |>
+  group_by(grp, side) |>
+  # Mimic geom_violin defaults: trim to data range, n = 512, scale = "area"
+  reframe(y = density(val, from = min(val), to = max(val), n = 512)$x,
+          dens = density(val, from = min(val), to = max(val), n = 512)$y) |>
+  mutate(w = 0.45 * dens / max(dens),
+         x = as.numeric(grp),
+         xmin = if_else(side == "Tid_schema_proc", x - w, x),
+         xmax = if_else(side == "Tid_schema_proc", x, x + w),
+         side = factor(side, c("Tid_schema_proc", "Tid_self_proc"),
+                       c("Scheduled", "Self study")))
+
+x_labs <- plot_data_subj |>
+  count(grp) |>
+  mutate(lab = paste0(c("Total", "Math\n(year 1)", "Math stat\n(year 2-3)"),
+                      "\nn = ", n)) |>
+  pull(lab)
+
+ggplot(split_dens, aes(y = y, xmin = xmin, xmax = xmax, fill = grp, alpha = side,
+                       group = interaction(grp, side))) +
+  geom_ribbon(orientation = "y", color = "grey30") +
+  scale_x_continuous(breaks = 1:3, labels = x_labs) +
+  scale_fill_manual(values = c("Total" = "#005a32",
+                               "Math (year 1)" = "#41ab5d",
+                               "Math stat (year 2-3)" = "#bae4b3"), guide = "none") +
+  scale_alpha_manual(values = c("Scheduled" = 1, "Self study" = 0.4),
+                     guide = guide_legend(override.aes = list(fill = "#005a32"),
+                                           label.position = "bottom")) +
+  labs(x = NULL, y = "Percent of total study time", alpha = NULL,
+       title = "Scheduled activities vs self study",
+       subtitle = "Distribution  across students of percent time spent" ) +
+  theme_minimal(base_size = 14) +
+  mytheme +
+  theme(legend.position = "bottom")
+
+
+ggsave("Figures/article/prop_sched_self.emf",width=13,height=6)
+ggsave("Figures/article/prop_sched_self.svg",width=13,height=6)
+```
+
 
 ### Attendance at lectures and exercises - total + separated for subject and faculty
 
-@fig-att_lect_exc displays the original, detailed version of @fig-att_lect_exc_tot displays the attendance (hours) in Lectures and exercsises/seminars separated by subject and faculty. and @fig-att01_lect_exc_1, with attendance (hours) at lectures and exercises/seminars separated by subject and faculty.
+@fig-att_lect_exc displays the original, detailed version of @fig-att_lect_exc_tot displays the attendance (hours) in Lectures and exercises/seminars separated by subject and faculty. 
 
 ```{r}
 #| label: fig-att_lect_exc
@@ -1480,6 +1606,7 @@ ggsave("Figures/article/hist_lect_exc.emf", width = 10, height = 12)
 ggsave("Figures/article/hist_lect_exc.svg", width = 10, height = 12)
 
 ```
+
 
 
 
@@ -1540,4 +1667,107 @@ Attendance at exercises last week
 # ggsave("Figures/article/hist_exc.svg",width=12,height=6)
 ```
 
+### Commonly used self-study resources by subject/faculty-combination
+
+@fig-resources_5_6 displays the 7 most commonly used self study resources, with the proportion of students stating level 5 or 6, split by subject/faculty-combination. A simplified version, split only by Math (year 1) and Math stat (year 2-3), is given in @fig-resources_5_6_subj.
+
+```{r}
+subj_fac_n <- enkat_eng |> 
+  filter(!is.na(subj_fac)) |>
+  count(subj_fac) |>
+  deframe()
+
+
+plot_data <- enkat_eng |>
+  select(subj_fac,starts_with("Resurs_Likert")) |>
+  filter(!is.na(subj_fac)) |>
+  pivot_longer(
+    matches("^Resurs_Likert_\\d+_bin$"),
+    names_to  = "item",
+    values_to = "bin"
+  ) |> 
+  filter(item %in% paste0("Resurs_Likert_", 
+                          c(1, 2, 5, 8, 12, 16, 18),
+                          "_bin")) |>
+  filter(!is.na(bin), !is.na(subj_fac)) |>
+  count(subj_fac, item, bin) |>
+  # Set pct to 0 for missing combinations
+   complete(subj_fac, item, bin, fill = list(n=0)) |> 
+  group_by(subj_fac, item) |>
+  mutate(total = sum(n), pct = n / total) |>
+  ungroup() |>
+  mutate(subj_fac = fct_relabel(subj_fac, \(x) paste0(x, " (n=", subj_fac_n[x], ")"))) |> 
+  filter(bin=="Often") |> 
+  mutate(item_label = item_short[
+    str_remove(item, "_bin$")
+    ]) 
+ 
+  # Calculate total sample size for overall
+  overall_n <- enkat_eng |> 
+    filter(!is.na(subj_fac)) |> 
+    nrow()
+  
+  overall <- plot_data |>
+    summarise(n = sum(n), total = sum(total), .by = item_label) |>
+    mutate(pct = n / total,
+           subj_fac = factor(paste0("Overall (n=", overall_n, ")"), 
+                            levels = c(levels(plot_data$subj_fac), 
+                                       paste0("Overall (n=", overall_n, ")"))),
+           item_label0 = fct_reorder(item_label, pct, .desc = TRUE)) |> 
+    mutate(
+    item_label = factor(paste0(item_label0, " (", round(pct * 100), "%)")),
+    item_label = fct_reorder(item_label, pct, .desc = TRUE)) 
+   
+  
+  
+plot_data <- plot_data |>
+  mutate(
+    item_label = factor(item_label, levels = levels(overall$item_label0),labels=levels(overall$item_label))
+  )
+
+#  plot_data_full <- bind_rows(
+#    plot_data |> mutate(subj_fac = fct_expand(subj_fac, "Overall")),
+#    overall
+#  )
+  
+```
+
+### Most used resources
+```{r}
+#| label: fig-resources_5_6
+#| fig-width: 9
+#| fig-height: 6
+#| message: false
+#| warning: false
+#| fig-cap: "Commonly used self-study resources by subject with overall usage levels (ratings 5-6)"
+
+set.seed(123)
+
+p <- plot_data |>
+    ggplot(aes(x=pct, y=fct_rev(subj_fac), color=item_label)) +
+    geom_path(aes(group=item_label), alpha=0.7, linewidth=1.2) +
+    geom_jitter(size=5, width=0, height=0.05, alpha=0.8) +
+    geom_jitter(
+      data = overall |> mutate(subj_fac = fct_rev(subj_fac)),
+      aes(y=subj_fac, group=NA),
+      shape = 18, size = 8,width=0, height=0.05,alpha=0.8
+    ) +
+    labs(title='Commonly used self study resources', 
+         subtitle = 'Overall percentage for level 5 and 6 in parentheses',
+         x = "Percentage for level 5+6\n (1 = Never, 6 = Always)", 
+         y = NULL, 
+         color = NULL,
+         ) +
+    scale_x_continuous(labels = scales::percent, limits = c(0, 1)) +
+    scale_y_discrete(drop = FALSE) +
+    theme_minimal(base_size = 15) +
+  mytheme
+
+
+p
+
+
+ggsave("Figures/article/resources_high.emf",width=9,height=6)
+ggsave("Figures/article/resources_high.svg",width=9,height=6)
+```
 
